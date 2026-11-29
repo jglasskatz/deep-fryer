@@ -9,6 +9,7 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc tsconfig.base.json ./
+COPY patches ./patches
 COPY packages ./packages
 COPY apps/web ./apps/web
 # The research package reads the vendored plugin at runtime (plan rendering).

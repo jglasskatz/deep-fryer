@@ -15,6 +15,7 @@ RUN corepack enable
 WORKDIR /app
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc tsconfig.base.json ./
+COPY patches ./patches
 COPY packages ./packages
 COPY apps/worker ./apps/worker
 # Ops scripts (provision-nyc, create-tenant, research-verify, …) run from this
