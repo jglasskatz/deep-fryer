@@ -11,7 +11,7 @@
 ARG PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v1.65.1-noble
 FROM ${PLAYWRIGHT_IMAGE}
 
-RUN corepack enable
+RUN npm install -g pnpm@9.12.0
 WORKDIR /app
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc tsconfig.base.json ./
