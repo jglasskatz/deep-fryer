@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:keel:decision-evaluation:1",
+  "title": "Advisory decision evaluation, not an operation or approval",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "advisory",
+    "outcome",
+    "question",
+    "recommendation",
+    "options",
+    "sourceRefs",
+    "authority",
+    "nextAction",
+    "revisitWhen"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "advisory": {
+      "const": true
+    },
+    "outcome": {
+      "enum": [
+        "proceed",
+        "investigate",
+        "ask",
+        "blocked"
+      ]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recommendation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "options": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "consequence",
+          "tradeoff"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consequence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tradeoff": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "sourceRefs": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "locator",
+          "revision",
+          "observedAt"
+        ],
+        "properties": {
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+          }
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decisionOwner",
+        "existingDirection",
+        "permissionNeeded"
+      ],
+      "properties": {
+        "decisionOwner": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "existingDirection": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "permissionNeeded": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "nextAction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revisitWhen": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
