@@ -153,4 +153,20 @@ describe('the landing page', () => {
     expect(hrefs.some((href) => href.startsWith('https://'))).toBe(true);
     expectOnlyLiveLinks(hrefs, ['/start', '#portraits', '#policy-impact']);
   });
+
+  it('orders featured portraits as California, Santa Cruz, San Francisco, then NYC', async () => {
+    portraits = [
+      portrait('carmel', 'Carmel-by-the-Sea', ORG('carmel-monterey', 'Carmel & Monterey')),
+      portrait('nyc', 'New York City', ORG('new-york-city', 'New York City')),
+      portrait('san-francisco', 'City of San Francisco', ORG('san-francisco', 'San Francisco')),
+      portrait('santa-cruz', 'City of Santa Cruz', ORG('santa-cruz', 'Santa Cruz')),
+      portrait('california', 'State of California', ORG('california', 'California')),
+    ];
+    const { html } = await landing();
+    const pos = (slug: string) => html.indexOf(`href="/${slug}"`);
+    expect(pos('california')).toBeLessThan(pos('santa-cruz'));
+    expect(pos('santa-cruz')).toBeLessThan(pos('san-francisco'));
+    expect(pos('san-francisco')).toBeLessThan(pos('nyc'));
+    expect(pos('nyc')).toBeLessThan(pos('carmel'));
+  });
 });

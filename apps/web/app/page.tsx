@@ -56,10 +56,21 @@ async function showcaseFor(slug: string | null): Promise<Showcase | null> {
  * cached copy never shows one), and without a database the one link is the
  * bundled demo portrait, which is what /{slug} serves then.
  */
+const FEATURED_ORG_ORDER = ['california', 'santa-cruz', 'san-francisco', 'new-york-city', 'nyc'] as const;
+
+function portraitPriority(p: PublicPortraitSummary): number {
+  const byOrg = (FEATURED_ORG_ORDER as readonly string[]).indexOf(p.organization.slug);
+  if (byOrg !== -1) return byOrg;
+  const bySlug = (FEATURED_ORG_ORDER as readonly string[]).indexOf(p.slug);
+  return bySlug !== -1 ? bySlug : FEATURED_ORG_ORDER.length;
+}
+
 export default async function HomePage() {
   const selfServe = deploymentFeatureOn('self_serve');
   const showcase = await showcaseFor(showcaseOrgSlug());
-  const listed = (await publicPortraits()).filter((p) => p.organization.slug !== showcase?.organization.slug);
+  const listed = (await publicPortraits())
+    .filter((p) => p.organization.slug !== showcase?.organization.slug)
+    .sort((a, b) => portraitPriority(a) - portraitPriority(b));
   const demo = hasDatabase() ? null : mockPortrait.tenant;
 
   const secondaryAction = showcase
