@@ -5,12 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@keel_flow/pack-general-se@0.2.0':
-    hash: ybky2ijy7mqmstcyvk4pbmdsf4
-    path: patches/@keel_flow__pack-general-se@0.2.0.patch
-  '@keel_flow/pack-general-se@0.5.0':
-    hash: m5xpbwkrth3o2afi7itb3kxjpq
-    path: patches/@keel_flow__pack-general-se@0.5.0.patch
+  '@keel_flow/pack-general-se@1.0.0':
+    hash: kzg6qdod4cik4olwbsjf6tumtq
+    path: patches/@keel_flow__pack-general-se@1.0.0.patch
 
 importers:
 
@@ -32,20 +29,20 @@ importers:
         specifier: workspace:*
         version: link:packages/research
       '@keel_flow/core':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^1.0.0
+        version: 1.0.0
       '@keel_flow/pack-agent-topology':
-        specifier: ^0.2.0
-        version: 0.2.0(typescript@5.9.3)
+        specifier: ^1.0.0
+        version: 1.0.0(typescript@5.9.3)
       '@keel_flow/pack-general-se':
-        specifier: ^0.5.0
-        version: 0.5.0(patch_hash=m5xpbwkrth3o2afi7itb3kxjpq)(typescript@5.9.3)
+        specifier: ^1.0.0
+        version: 1.0.0(patch_hash=kzg6qdod4cik4olwbsjf6tumtq)(typescript@5.9.3)
       '@keel_flow/pack-research':
         specifier: workspace:^
         version: link:packages/pack-research
       '@keel_flow/schema':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^1.0.0
+        version: 1.0.0
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.20.1)(pg@8.22.0)(postgres@3.4.9)
@@ -57,8 +54,8 @@ importers:
         version: 23.1.0(@types/node@26.6.6)
     devDependencies:
       '@keel_flow/cli':
-        specifier: ^0.2.0
-        version: 0.2.0(@types/node@26.6.6)
+        specifier: ^1.0.0
+        version: 1.0.0(@types/node@26.6.6)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -158,7 +155,7 @@ importers:
     dependencies:
       '@anthropic-ai/claude-agent-sdk':
         specifier: 0.3.220
-        version: 0.3.220(@anthropic-ai/sdk@0.135.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(zod@4.6.7))(zod@4.6.7)
+        version: 0.3.220(@anthropic-ai/sdk@0.135.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
       '@anthropic-ai/sdk':
         specifier: ^0.135.0
         version: 0.135.0(zod@4.6.7)
@@ -308,8 +305,8 @@ importers:
   packages/pack-research:
     dependencies:
       '@keel_flow/schema':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^1.0.0
+        version: 1.0.0
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
@@ -361,19 +358,14 @@ packages:
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
     engines: {node: '>=10'}
 
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.2.141':
-    resolution: {integrity: sha512-9HZ0ot6+FwOfQ1aeMqQLH4IJGMm/DcP08SysDxscVjBm6l2JjqleHohxi3zid0DurfGweqT+4x9GScJffwg55g==}
-    cpu: [arm64]
-    os: [darwin]
-
   '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.220':
     resolution: {integrity: sha512-7VxlbEosK7DODiOnsjoVd0DSJzbnaPrM2jelMHI0y8zx1UnLS3WC6EFUXbvy74F2sXqEznh2tzn7EKWInaRN6Q==}
     cpu: [arm64]
     os: [darwin]
 
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.2.141':
-    resolution: {integrity: sha512-4iAdarJaQ+2R58s6QJswZCzUdz2WQmL5lYG7Y+FLzWbRSROFfcH0QYpmOqSaPXd2KRQhIJwEacqecDZd/Q1XKQ==}
-    cpu: [x64]
+  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.332':
+    resolution: {integrity: sha512-EFqYJyg1zpgQM3NxfOsOLCi2ktm8uYwgSR1DP9D6Z/InlQ0KSBbWAXL/s11itvLTAj6Pn15VeFtNJS7Ehw4xpg==}
+    cpu: [arm64]
     os: [darwin]
 
   '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.220':
@@ -381,18 +373,18 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.2.141':
-    resolution: {integrity: sha512-6H1AJ/AVaWNnV22kubUPkOTRzZFH0+qP9k7WlhriHMN9gtgZcVAsITMddDeGjQsQJMCAdhXFd6sgi7TM1LdeOQ==}
-    cpu: [arm64]
-    os: [linux]
+  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.332':
+    resolution: {integrity: sha512-vHanIaflUZ5OGgkefYjLjUBfQfiduETCqFlnpvh3DjelEdpphDkBvVmYnPLgH1Lx/eAQBLbIwR8z0qry30u8Dw==}
+    cpu: [x64]
+    os: [darwin]
 
   '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.220':
     resolution: {integrity: sha512-OHoZOZ8Cf2TBr6oXIXPwyvUxj9jrq2w8E4poA8dMpacXszcPSPiCQCMuuOh4aWJzfeJE1+TtWxhKMVb2csXyZQ==}
     cpu: [arm64]
     os: [linux]
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.2.141':
-    resolution: {integrity: sha512-Jdf0ZEwJzOP8sE6rPqdJN+SxMb0/L8sxJg4twCv/7S+Qzk0hJtls+wxSi+0Tjh6EEMaNxJqEGc7S3fx99Wi99Q==}
+  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.332':
+    resolution: {integrity: sha512-dlt1/pFZ4PNTsmSa/cS3m/DD4D17c5S7LEtlD0I8Ue4jbTIdYaNZOIUOYulhy9iD4Eoa47rWfP9L8MkmCrCMUg==}
     cpu: [arm64]
     os: [linux]
 
@@ -401,9 +393,9 @@ packages:
     cpu: [arm64]
     os: [linux]
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.2.141':
-    resolution: {integrity: sha512-fTI1YuM4cxOa4nSgsyMAdB5ELizkWp+w5Ispo4JnnYtcczMAL4D9GBNjWPW0sUzKvjsJOUVim68SmWLWhUOpXQ==}
-    cpu: [x64]
+  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.332':
+    resolution: {integrity: sha512-sFApHjuWc+1+1cPoEvC9OpSKv+1LxWQJisjgGK2zIVXE+tBGYSodbsVvhLfLHFKc3pWEnqm90QqUqEQ+v+5vWA==}
+    cpu: [arm64]
     os: [linux]
 
   '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.220':
@@ -411,8 +403,8 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.2.141':
-    resolution: {integrity: sha512-DVjp72f3HmrRYpbneWZZWIqkUht5kTZXS7wXGFiwzLz6eNYEgjjh+GcsnhIi8UOwZUtNiKUrjZnoP38ovFqV8A==}
+  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.332':
+    resolution: {integrity: sha512-weDfrdbgQVDuIKjk4kMoQA2x+/FPCpWno/5a9tDKeYg+jbqjIhlpvfvniteEjViL7GVf/U3SfTrjHljylsvSSg==}
     cpu: [x64]
     os: [linux]
 
@@ -421,19 +413,19 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.2.141':
-    resolution: {integrity: sha512-Wm10J6kfbufbPGFELokiJ/7Y5Oqug4Uag3HXFsV8g7TWCpaItx/oqVaJoiGptuAtXQB7xGLQVTuk082wER+Y5w==}
-    cpu: [arm64]
-    os: [win32]
+  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.332':
+    resolution: {integrity: sha512-jcy9+qHfZp8chlyAzugVCDSVoMv3lNIrDxuWo8ukM2SkZWJn0pr4K8sXhJIKbUIvbGrZhZeY5E68zPHNfpv6Sw==}
+    cpu: [x64]
+    os: [linux]
 
   '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.220':
     resolution: {integrity: sha512-rIwgq0UwQExWl6KrHUyC4w5KwpL9l6nd95aUTx6RitexaAuEw//xtfTVLnuE4hDDQZFkzEwpdKc3nxDWoGcUbA==}
     cpu: [arm64]
     os: [win32]
 
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.2.141':
-    resolution: {integrity: sha512-IXuP29YJuWbR5Q6xOHrjFVGG54V2s1FC61UVNwEN5fpxL09MwPnbwtQL6fqgzt/U1MP7vWAwpXZriYAklkH/mg==}
-    cpu: [x64]
+  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.332':
+    resolution: {integrity: sha512-FWzNarl2AiOzNlF6FQZRFMN1t75elEdDsgVfrB+yIlMZeoMZG9OhFv38oWfgcVbZe4Hv+sR0VEQ5aYRtFDh0AQ==}
+    cpu: [arm64]
     os: [win32]
 
   '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.220':
@@ -441,15 +433,22 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@anthropic-ai/claude-agent-sdk@0.2.141':
-    resolution: {integrity: sha512-AIBacMWGcZIUcXlUoObqjwJ6pmJI3BayAqPAFXuvSq3DHJXdiuZVs7l/zTB5l3nRhRv5cqSrI2XbiDeHgZWizw==}
-    engines: {node: '>=18.0.0'}
-    peerDependencies:
-      zod: ^4.0.0
+  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.332':
+    resolution: {integrity: sha512-UgAe9yBXZJU3km8SY2/jRetE16HpPtWhEcfmQscS4PQFwqGvKHbpUjIZ6J917gAKA8jpJ2PRtDNpDHvCcgrOqg==}
+    cpu: [x64]
+    os: [win32]
 
   '@anthropic-ai/claude-agent-sdk@0.3.220':
     resolution: {integrity: sha512-glc7SdwPkOkLw8oxwLo9PKTdLJGqW/PIR4urWXFoRtX9YllwozsEVc5Tc1+EvLSkfrsxPJqQWqOgpjUOQXf1oA==}
     engines: {node: '>=18.0.0'}
+    peerDependencies:
+      '@anthropic-ai/sdk': '>=0.93.0'
+      '@modelcontextprotocol/sdk': ^1.29.0
+      zod: ^4.0.0
+
+  '@anthropic-ai/claude-agent-sdk@0.3.332':
+    resolution: {integrity: sha512-N0ejnrTLMNJYXkvhdmLEy8QSfjym2ljJCkUBCrLKesYNGgqooi8zHDHawNsi+An6zav/ImPnpi27sbRsRjfcOw==}
+    engines: {node: '>=18.14.0'}
     peerDependencies:
       '@anthropic-ai/sdk': '>=0.93.0'
       '@modelcontextprotocol/sdk': ^1.29.0
@@ -464,17 +463,8 @@ packages:
       zod:
         optional: true
 
-  '@anthropic-ai/sdk@0.30.1':
-    resolution: {integrity: sha512-nuKvp7wOIz6BFei8WrTdhmSsx5mwnArYyJgh4+vYu3V4J0Ltb8Xm3odPm51n1aSI0XxNCrDl7O88cxCtUdAkaw==}
-
-  '@anthropic-ai/sdk@0.93.0':
-    resolution: {integrity: sha512-q9vaSZQVFx6B/gPxetGYfLXSJD5v0sOmh0OpZDq7yCrTSA+Rscvrtyol7JJTW40wEpQB4U1B4JXzxQitbQ3CAA==}
-    hasBin: true
-    peerDependencies:
-      zod: ^3.25.0 || ^4.0.0
-    peerDependenciesMeta:
-      zod:
-        optional: true
+  '@anthropic-ai/sdk@0.40.1':
+    resolution: {integrity: sha512-DJMWm8lTEM9Lk/MSFL+V+ugF7jKOn0M2Ujvb5fN8r2nY14aHbGPZ1k6sgjL+tpJ3VuOGJNG+4R83jEpOuYPv8w==}
 
   '@auth/core@0.41.3':
     resolution: {integrity: sha512-sJ3JMHHkXMD3aOjopv7mOBTO1Ocw4b0fAEXJBz6k7YHLpYQI6C40jCUPc5fNvUKxXRXNE1/sRISA15UrwWJBTw==}
@@ -1419,74 +1409,79 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@keel_flow/agent-policy@0.2.0':
-    resolution: {integrity: sha512-BNNr9r0lgi12A9ycOpjoOOCAw4i48IbRhu3MZ4CFWMdT5HrZSb1IW598eKVsPPB+HGJ0eccvbwzBNDUn6StvQg==}
+  '@keel_flow/agent-policy@1.0.0':
+    resolution: {integrity: sha512-kbN16a1NiQQhcGqkzFN9PeEbiHca2EocjxxLbwEDBUvyb2rM9xJX76/Wxk3ABriOwrrODSBwfTeBym3CKmji4g==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/build-mode@0.2.0':
-    resolution: {integrity: sha512-2dvAPUijZMgCLno/rlEbdHR6jS7wYPhTF0kYWpsVIW/LIiMbwXjikONdGtihL/3LAH+U0MPeoFqVSwjQ9XbTfQ==}
-
-  '@keel_flow/cli@0.2.0':
-    resolution: {integrity: sha512-vMsAH+6kLiIlGE4p+PcTOz4ak9LNIUEqoXLT6qc/kwZ8INV87Xqnz5uvgK/LffNkgIiDkJVgKVhiUb6k69i6Zw==}
+  '@keel_flow/cli@1.0.0':
+    resolution: {integrity: sha512-7jhG3M3g1u8T7OPxxYTTtQ26AG0RXmS/YHHSsUDhTdTjFTnFNqh6KjOAIXnpcS8UxyM20rpCgw+0PKi0n5MByw==}
+    engines: {node: '>=26.13.0'}
     hasBin: true
 
-  '@keel_flow/core@0.2.0':
-    resolution: {integrity: sha512-ib1NgP9/U685o0VEX1WmptKUcfKWe3WYjX94ofKdyDuAACh+U/nqIHXtP+GTJQVzvkYfwK9IAy1sIHY4nhe9WA==}
+  '@keel_flow/core@1.0.0':
+    resolution: {integrity: sha512-tX490YhmkPuqF9CzTMEMQq8bmIzaSRgBLhiQwEbQkr3gap8mgMQZqoP93lP7N0anjmJmJKu5xrzHYp05SJfRqw==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/core@0.5.0':
-    resolution: {integrity: sha512-Fsols0zK43of2U9AEMoCEzoELXWKWOWsWTXn5CzcyQCCVvSxzmozRs0VM3Lyi9Esw2nbDIkNcI1yLOoMW28vBw==}
+  '@keel_flow/hub@1.0.0':
+    resolution: {integrity: sha512-o1S/iwopvg97suS1tBbMlEDA5FWsbe4ntB0TuUOq/K6CasCbztyQhxX66X14Xt/4KYaJtRtxWyE6q7uowbWWsw==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/goals@0.2.0':
-    resolution: {integrity: sha512-HuEGn57TApOQv8Ze/LVd3KDX0Dm/z+Cvt0GkK3DZ3kzweNDLmd2ziPBYb8TIlF5B3fki14rPQMDKycbnpROK/w==}
-
-  '@keel_flow/hub@0.5.0':
-    resolution: {integrity: sha512-wlszxnSdcuUcHwBlb4iBdJOgGvPY48/w1cYmUDG4W2hwzqDleWjVrwNEmig57qchLQETBAom3Z3eE42RsvMuXA==}
-
-  '@keel_flow/kb-pipeline@0.2.0':
-    resolution: {integrity: sha512-QNF/Xn5Lg7/k6O+NHAIjusAQKN6vUT1Seqa4wW/x0F74JIiPAkm7qzhC19rNFXZZv2SZfccLwzAks/0dyMsu3w==}
+  '@keel_flow/kb-pipeline@1.0.0':
+    resolution: {integrity: sha512-jAMrNMOMT7oXpL0fmRy6A0ZeaeaWJ4Ry8DXkvdgHJKW/ius6phqqH3jDdvq2wsXlUlxOZkqKztwBvtBNUhOzqw==}
+    engines: {node: '>=26.13.0'}
     peerDependencies:
       '@huggingface/transformers': '>=4.0.0'
     peerDependenciesMeta:
       '@huggingface/transformers':
         optional: true
 
-  '@keel_flow/learn@0.2.0':
-    resolution: {integrity: sha512-257HFVnIAbZdncCUXx2X5Ff9toshWwvIUz62w4DOLZyn904pAwb+8KDtEnR2Tt0msJwOblGfEXGKoSeiQslvJg==}
+  '@keel_flow/memory@1.0.0':
+    resolution: {integrity: sha512-D3y7LbrwWRrpFvovGwaV9x/Nq/fRTpzgIl6lVIK979H0VvaAQ81BESUMa4GE3M0EhxgoRPwHLy0hF6aL2qQTFQ==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/memory@0.2.0':
-    resolution: {integrity: sha512-SvnOwwZhLRRITKTqKwZo6lnblo/GcCTiuK1D+p1Nl4/JUYz3x8vvPZbEbaYAWxtbrh4jCXa8gravb3i74k6xpQ==}
+  '@keel_flow/pack-agent-topology@1.0.0':
+    resolution: {integrity: sha512-S4iTANuciXsttYosAwfKojq77TCxRT22nnsIwUsT2rWHKtQc6fcm0wLvf1hnKdOIaJcme3Yq8XPW2j0Yp+cVTA==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/pack-agent-topology@0.2.0':
-    resolution: {integrity: sha512-+Fk4FGUeZ16B6EsIqMnFQ9Hx/BALm0XUNH06lZ7IMi8jb5OjyWCr+6Ywo0qZyu2d45k0btQLtzYyyGjLfe26mw==}
+  '@keel_flow/pack-backend-design@1.0.0':
+    resolution: {integrity: sha512-cosc3GT0IYWCF4wkhx/+6Ibp9EaLjXDH3zEgdIvtRoR8AuC9LiA5/a9NMfLYYfrvyne7q4Nrg7yQ74S3QxUgVw==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/pack-general-se@0.2.0':
-    resolution: {integrity: sha512-WrURO5DWW/sE6K+tzoB7kBmSJj0ubMvwByyzkPgxl0UtCcbU/Jqo8Q1KRkmQ7lyREnrLTjYnYS0zUTHU/gEsAg==}
+  '@keel_flow/pack-general-se@1.0.0':
+    resolution: {integrity: sha512-makyKiiXag6tb3y7vC7stHtvOD2/tOnmCc8FNAiqK0KM0g2QgYkpv3QDlVBtXt+g+/NpQ1GH873XSR4EP6yqRw==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/pack-general-se@0.5.0':
-    resolution: {integrity: sha512-td5Fvcf0URHdiG6dp1jozBr0UW1z5xMWQbKNz0wXrxeZ9Guac+5dE5iMyVfoYDlfNTG013zGNeLD8MWlAssJQQ==}
+  '@keel_flow/py-ast@1.0.0':
+    resolution: {integrity: sha512-eWoxr+93cmGX903UdHChsIsWgZeJdLqUbDkrekfdpIRzvQX3l7F6SOj0PsQvsDHVO0fI2sqj6Gv/IYKgWhd7KQ==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/reflect@0.2.0':
-    resolution: {integrity: sha512-EGs91He9UCSY+nD/uaRXJz1wLPsVSs5kWZdqxa93691tsYNCbsxZaOI5+fkfLDyggZDOyv7na1dZKw+dVm5BJw==}
+  '@keel_flow/repo-map@1.0.0':
+    resolution: {integrity: sha512-IkE1No38VM0txo7rNh4dHQYTp6A4QRO52jQyxAX9Wk6EKYi/II6qHzzGiKlLiLiBv9WcesiGDm9ps39Mogq4Rg==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/repo-map@0.2.0':
-    resolution: {integrity: sha512-ATzL3M8nrevogedI6nPbDhQfPqqsHk3TU9JpDo9Xa5viawYkxzMp8JcP11TF+UBsE9eTCnRyv/WFafpeKfTE3g==}
+  '@keel_flow/runtime@1.0.0':
+    resolution: {integrity: sha512-tfKkFVux5U8OIYqBxp/+pDlB8d7T28p75y+x8FR/DRfDcgxuEU4NAAK+PCnZfPFCnR8V+oIU0y+ANAehPidPQQ==}
+    engines: {node: '>=26.13.0'}
+    peerDependencies:
+      '@openai/codex-sdk': ^0.159.1
+    peerDependenciesMeta:
+      '@openai/codex-sdk':
+        optional: true
 
-  '@keel_flow/runtime@0.2.0':
-    resolution: {integrity: sha512-rzQYGkBw9Ln7Bu6gfDPDheMtAik+vFppRy30H0TBHEX6F/Uu5bcyv8IC1F93vVNDZ4hfBLcKqq3SE1A0rlEjcw==}
+  '@keel_flow/schema@1.0.0':
+    resolution: {integrity: sha512-FZmivtUGE7ahpipypGc9coH/89Pke0vbjWlC5LQwZFutFJxpCDv7U25ueH5/oM4XWONPqZptHyAwKfqBYUzqyQ==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/schema@0.2.0':
-    resolution: {integrity: sha512-2NfDzirBXOEufObDcAYnUnXmmjecAwhVIXA1YXyjCDexLiVvvFKC/qLogCLxqtUphLwRAcIyXGLBODTA2x9Zsw==}
+  '@keel_flow/setup@1.0.0':
+    resolution: {integrity: sha512-6PieYHOhbvLrEl/wicarA+tMIHhLzG4vBApfK9zO8HohhRSfa86xh+GFQx/oB++xBjdBAtMeAi5JRQkM9zmQ3A==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/schema@0.5.0':
-    resolution: {integrity: sha512-PdJiJKKItiwYvHmjqeQ4ON3VJHiTgMNaLM/RWWUOhSlzWmoBuAM2pKhamUoCCApCuQQb3keRexEFgypR0DCMCw==}
+  '@keel_flow/telemetry@1.0.0':
+    resolution: {integrity: sha512-ClTqMdoWcDuvq/HloYP/vwbHSZftOTFY3gQgScpS/Fn++uYgcSSq8kDbvoLWXIcP5qVtTotBY/vFT/OFvgsjwg==}
+    engines: {node: '>=26.13.0'}
 
-  '@keel_flow/setup@0.2.0':
-    resolution: {integrity: sha512-+waClkGlfQjeINcaHGhKS71RQmue8u6IITNZckrEB5bwcg6pS5DvC4DApHLcC2Lle3qniPeLF4XNjz25Z0PbIw==}
-
-  '@keel_flow/telemetry@0.2.0':
-    resolution: {integrity: sha512-qYYq3NorLHT90CJ9mm3qYsPykSd5Df3CX4NYenne8zDG/STMMfhB6nWRhGGwTyP/d3v0kOZVgzbQpT+XnpjJXw==}
-
-  '@modelcontextprotocol/sdk@1.32.1':
-    resolution: {integrity: sha512-2DdE+SJDtzLEEWzY1ZjY7Q+VcPhcV1KisD3zI4u0XZyktsjHum1mwbMI+JaulUBi2OZk+KJAi2uPXzxichPkdw==}
+  '@modelcontextprotocol/sdk@1.32.2':
+    resolution: {integrity: sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==}
     engines: {node: '>=18'}
     peerDependencies:
       '@cfworker/json-schema': ^4.1.1
@@ -4233,6 +4228,9 @@ packages:
     resolution: {integrity: sha512-QW95TCTaHmsYfHDybGMwO5IJIM93I/6vTRk+daHTWFPhwh+C8Cg7j7XyKrwrj8Ib6vYXe0ocYNrmzY4xAAN6ug==}
     engines: {node: '>= 14'}
 
+  web-tree-sitter@0.27.2:
+    resolution: {integrity: sha512-ZRo86GKI4aOSBAqOrPmCtriExI3xIzu1sNw/V6v3b4QGxrEmO19FGwbMNdyhw3MJLAZIw0xAV0oSpqX361eAyQ==}
+
   webidl-conversions@3.0.1:
     resolution: {integrity: sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==}
 
@@ -4309,9 +4307,6 @@ packages:
     peerDependencies:
       zod: ^3.25.28 || ^4
 
-  zod@3.25.76:
-    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
-
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
@@ -4322,76 +4317,58 @@ snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
 
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.2.141':
-    optional: true
-
   '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.220':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.2.141':
+  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.332':
     optional: true
 
   '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.220':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.2.141':
+  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.332':
     optional: true
 
   '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.220':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.2.141':
+  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.332':
     optional: true
 
   '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.220':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.2.141':
+  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.332':
     optional: true
 
   '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.220':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.2.141':
+  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.332':
     optional: true
 
   '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.220':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.2.141':
+  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.332':
     optional: true
 
   '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.220':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.2.141':
+  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.332':
     optional: true
 
   '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.220':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk@0.2.141(zod@3.25.76)':
-    dependencies:
-      '@anthropic-ai/sdk': 0.93.0(zod@3.25.76)
-      '@modelcontextprotocol/sdk': 1.32.1(zod@3.25.76)
-      zod: 3.25.76
-    optionalDependencies:
-      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.2.141
-      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.2.141
-      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.2.141
-      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.2.141
-      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.2.141
-      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.2.141
-      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.2.141
-      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.2.141
-    transitivePeerDependencies:
-      - '@cfworker/json-schema'
-      - supports-color
+  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.332':
+    optional: true
 
-  '@anthropic-ai/claude-agent-sdk@0.3.220(@anthropic-ai/sdk@0.135.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(zod@4.6.7))(zod@4.6.7)':
+  '@anthropic-ai/claude-agent-sdk@0.3.220(@anthropic-ai/sdk@0.135.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@anthropic-ai/sdk': 0.135.0(zod@4.6.7)
-      '@modelcontextprotocol/sdk': 1.32.1(zod@4.6.7)
+      '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       zod: 4.6.7
     optionalDependencies:
       '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.220
@@ -4403,6 +4380,21 @@ snapshots:
       '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.220
       '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.220
 
+  '@anthropic-ai/claude-agent-sdk@0.3.332(@anthropic-ai/sdk@0.40.1)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)':
+    dependencies:
+      '@anthropic-ai/sdk': 0.40.1
+      '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
+      zod: 4.6.7
+    optionalDependencies:
+      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.332
+
   '@anthropic-ai/sdk@0.135.0(zod@4.6.7)':
     dependencies:
       '@opentelemetry/api': 1.9.1
@@ -4411,7 +4403,7 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@anthropic-ai/sdk@0.30.1':
+  '@anthropic-ai/sdk@0.40.1':
     dependencies:
       '@types/node': 18.19.130
       '@types/node-fetch': 2.6.13
@@ -4422,12 +4414,6 @@ snapshots:
       node-fetch: 2.7.0
     transitivePeerDependencies:
       - encoding
-
-  '@anthropic-ai/sdk@0.93.0(zod@3.25.76)':
-    dependencies:
-      json-schema-to-ts: 3.1.1
-    optionalDependencies:
-      zod: 3.25.76
 
   '@auth/core@0.41.3(nodemailer@10.1.4)':
     dependencies:
@@ -5214,156 +5200,116 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@keel_flow/agent-policy@0.2.0':
+  '@keel_flow/agent-policy@1.0.0':
     dependencies:
-      zod: 3.25.76
+      zod: 4.6.7
 
-  '@keel_flow/build-mode@0.2.0':
-    dependencies:
-      '@keel_flow/runtime': 0.2.0
-      '@keel_flow/schema': 0.2.0
-      '@keel_flow/telemetry': 0.2.0
-      zod: 3.25.76
-    transitivePeerDependencies:
-      - '@cfworker/json-schema'
-      - encoding
-      - supports-color
-      - ws
-
-  '@keel_flow/cli@0.2.0(@types/node@26.6.6)':
+  '@keel_flow/cli@1.0.0(@types/node@26.6.6)':
     dependencies:
       '@inquirer/prompts': 7.10.1(@types/node@26.6.6)
-      '@keel_flow/agent-policy': 0.2.0
-      '@keel_flow/build-mode': 0.2.0
-      '@keel_flow/core': 0.2.0
-      '@keel_flow/goals': 0.2.0
-      '@keel_flow/learn': 0.2.0
-      '@keel_flow/memory': 0.2.0
-      '@keel_flow/reflect': 0.2.0
-      '@keel_flow/repo-map': 0.2.0
-      '@keel_flow/runtime': 0.2.0
-      '@keel_flow/schema': 0.2.0
-      '@keel_flow/setup': 0.2.0
-      '@keel_flow/telemetry': 0.2.0
+      '@keel_flow/agent-policy': 1.0.0
+      '@keel_flow/core': 1.0.0
+      '@keel_flow/hub': 1.0.0
+      '@keel_flow/memory': 1.0.0
+      '@keel_flow/pack-backend-design': 1.0.0
+      '@keel_flow/repo-map': 1.0.0
+      '@keel_flow/runtime': 1.0.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
+      '@keel_flow/schema': 1.0.0
+      '@keel_flow/setup': 1.0.0
+      '@keel_flow/telemetry': 1.0.0
+      '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       commander: 12.1.0
+      pg: 8.22.0
       picocolors: 1.1.1
       tsx: 4.23.15
-      zod: 3.25.76
+      zod: 4.6.7
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
     transitivePeerDependencies:
       - '@cfworker/json-schema'
       - '@huggingface/transformers'
+      - '@openai/codex-sdk'
       - '@types/node'
       - encoding
+      - pg-native
       - supports-color
       - ws
 
-  '@keel_flow/core@0.2.0':
+  '@keel_flow/core@1.0.0':
     dependencies:
-      '@keel_flow/schema': 0.2.0
-      zod: 3.25.76
-
-  '@keel_flow/core@0.5.0':
-    dependencies:
-      '@keel_flow/schema': 0.5.0
+      '@keel_flow/schema': 1.0.0
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
-  '@keel_flow/goals@0.2.0':
-    dependencies:
-      '@keel_flow/schema': 0.2.0
-      zod: 3.25.76
-
-  '@keel_flow/hub@0.5.0':
+  '@keel_flow/hub@1.0.0':
     dependencies:
       zod: 4.6.7
 
-  '@keel_flow/kb-pipeline@0.2.0':
+  '@keel_flow/kb-pipeline@1.0.0':
     dependencies:
-      '@keel_flow/schema': 0.2.0
-      zod: 3.25.76
-
-  '@keel_flow/learn@0.2.0':
-    dependencies:
-      '@keel_flow/core': 0.2.0
-      '@keel_flow/reflect': 0.2.0
-      '@keel_flow/runtime': 0.2.0
-      '@keel_flow/schema': 0.2.0
-      '@keel_flow/telemetry': 0.2.0
+      '@keel_flow/schema': 1.0.0
+      zod: 4.6.7
     transitivePeerDependencies:
-      - '@cfworker/json-schema'
-      - encoding
       - supports-color
-      - ws
 
-  '@keel_flow/memory@0.2.0':
+  '@keel_flow/memory@1.0.0':
     dependencies:
-      '@keel_flow/kb-pipeline': 0.2.0
+      '@keel_flow/kb-pipeline': 1.0.0
     transitivePeerDependencies:
       - '@huggingface/transformers'
+      - supports-color
 
-  '@keel_flow/pack-agent-topology@0.2.0(typescript@5.9.3)':
+  '@keel_flow/pack-agent-topology@1.0.0(typescript@5.9.3)':
     dependencies:
-      '@keel_flow/pack-general-se': 0.2.0(patch_hash=ybky2ijy7mqmstcyvk4pbmdsf4)(typescript@5.9.3)
-      '@keel_flow/schema': 0.2.0
+      '@keel_flow/pack-general-se': 1.0.0(patch_hash=kzg6qdod4cik4olwbsjf6tumtq)(typescript@5.9.3)
+      '@keel_flow/schema': 1.0.0
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  '@keel_flow/pack-general-se@0.2.0(patch_hash=ybky2ijy7mqmstcyvk4pbmdsf4)(typescript@5.9.3)':
+  '@keel_flow/pack-backend-design@1.0.0':
     dependencies:
-      '@keel_flow/schema': 0.2.0
+      '@keel_flow/py-ast': 1.0.0
+      '@keel_flow/schema': 1.0.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@keel_flow/pack-general-se@1.0.0(patch_hash=kzg6qdod4cik4olwbsjf6tumtq)(typescript@5.9.3)':
+    dependencies:
+      '@keel_flow/schema': 1.0.0
       '@typescript-eslint/typescript-estree': 8.60.0(typescript@5.9.3)
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  '@keel_flow/pack-general-se@0.5.0(patch_hash=m5xpbwkrth3o2afi7itb3kxjpq)(typescript@5.9.3)':
+  '@keel_flow/py-ast@1.0.0':
     dependencies:
-      '@keel_flow/schema': 0.5.0
-      '@typescript-eslint/typescript-estree': 8.60.0(typescript@5.9.3)
-    transitivePeerDependencies:
-      - supports-color
-      - typescript
+      web-tree-sitter: 0.27.2
 
-  '@keel_flow/reflect@0.2.0':
-    dependencies:
-      '@keel_flow/runtime': 0.2.0
-      '@keel_flow/schema': 0.2.0
-      '@keel_flow/telemetry': 0.2.0
-    transitivePeerDependencies:
-      - '@cfworker/json-schema'
-      - encoding
-      - supports-color
-      - ws
-
-  '@keel_flow/repo-map@0.2.0':
+  '@keel_flow/repo-map@1.0.0':
     dependencies:
       globby: 14.1.0
 
-  '@keel_flow/runtime@0.2.0':
+  '@keel_flow/runtime@1.0.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))':
     dependencies:
-      '@anthropic-ai/claude-agent-sdk': 0.2.141(zod@3.25.76)
-      '@anthropic-ai/sdk': 0.30.1
-      '@keel_flow/core': 0.2.0
-      '@keel_flow/schema': 0.2.0
-      '@keel_flow/telemetry': 0.2.0
-      openai: 4.104.0(zod@3.25.76)
-      zod: 3.25.76
-      zod-to-json-schema: 3.25.2(zod@3.25.76)
+      '@anthropic-ai/claude-agent-sdk': 0.3.332(@anthropic-ai/sdk@0.40.1)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
+      '@anthropic-ai/sdk': 0.40.1
+      '@keel_flow/agent-policy': 1.0.0
+      '@keel_flow/core': 1.0.0
+      '@keel_flow/schema': 1.0.0
+      '@keel_flow/telemetry': 1.0.0
+      openai: 4.104.0(zod@4.6.7)
+      zod: 4.6.7
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
     transitivePeerDependencies:
-      - '@cfworker/json-schema'
+      - '@modelcontextprotocol/sdk'
       - encoding
       - supports-color
       - ws
 
-  '@keel_flow/schema@0.2.0':
+  '@keel_flow/schema@1.0.0':
     dependencies:
-      zod: 3.25.76
-
-  '@keel_flow/schema@0.5.0':
-    dependencies:
-      '@keel_flow/hub': 0.5.0
+      '@keel_flow/hub': 1.0.0
       remark-gfm: 4.0.1
       remark-parse: 11.0.0
       unified: 11.0.5
@@ -5371,38 +5317,18 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@keel_flow/setup@0.2.0':
+  '@keel_flow/setup@1.0.0':
     dependencies:
-      zod: 3.25.76
+      zod: 4.6.7
 
-  '@keel_flow/telemetry@0.2.0':
+  '@keel_flow/telemetry@1.0.0':
     dependencies:
-      '@keel_flow/schema': 0.2.0
-      zod: 3.25.76
-
-  '@modelcontextprotocol/sdk@1.32.1(zod@3.25.76)':
-    dependencies:
-      '@hono/node-server': 2.0.12(hono@4.13.13)
-      ajv: 8.20.0
-      ajv-formats: 3.0.1(ajv@8.20.0)
-      content-type: 1.0.5
-      cors: 2.8.6
-      cross-spawn: 7.0.6
-      eventsource: 3.0.7
-      eventsource-parser: 3.1.0
-      express: 5.2.1
-      express-rate-limit: 8.6.1(express@5.2.1)
-      hono: 4.13.13
-      jose: 6.2.6
-      json-schema-typed: 8.0.2
-      pkce-challenge: 5.0.1
-      raw-body: 3.0.2
-      zod: 3.25.76
-      zod-to-json-schema: 3.25.2(zod@3.25.76)
+      '@keel_flow/schema': 1.0.0
+      zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
-  '@modelcontextprotocol/sdk@1.32.1(zod@4.6.7)':
+  '@modelcontextprotocol/sdk@1.32.2(zod@4.6.7)':
     dependencies:
       '@hono/node-server': 2.0.12(hono@4.13.13)
       ajv: 8.20.0
@@ -7685,7 +7611,7 @@ snapshots:
     dependencies:
       wrappy: 1.0.2
 
-  openai@4.104.0(zod@3.25.76):
+  openai@4.104.0(zod@4.6.7):
     dependencies:
       '@types/node': 18.19.130
       '@types/node-fetch': 2.6.13
@@ -7695,7 +7621,7 @@ snapshots:
       formdata-node: 4.4.1
       node-fetch: 2.7.0
     optionalDependencies:
-      zod: 3.25.76
+      zod: 4.6.7
     transitivePeerDependencies:
       - encoding
 
@@ -8459,6 +8385,8 @@ snapshots:
 
   web-streams-polyfill@4.0.0-beta.3: {}
 
+  web-tree-sitter@0.27.2: {}
+
   webidl-conversions@3.0.1: {}
 
   whatwg-url@5.0.0:
@@ -8549,15 +8477,9 @@ snapshots:
 
   yoctocolors-cjs@2.1.3: {}
 
-  zod-to-json-schema@3.25.2(zod@3.25.76):
-    dependencies:
-      zod: 3.25.76
-
   zod-to-json-schema@3.25.2(zod@4.6.7):
     dependencies:
       zod: 4.6.7
-
-  zod@3.25.76: {}
 
   zod@4.6.7: {}
 
