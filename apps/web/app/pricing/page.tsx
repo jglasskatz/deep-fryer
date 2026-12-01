@@ -1,33 +1,42 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PLANS, PURCHASABLE_PLANS, SESSIONS_PER_FULL_REFRESH, sellsInterval } from '@deep-fryer/core';
+import { PayForResearchView } from '@/components/billing/PayForResearchView';
 import { SiteHeader } from '@/components/site-header/SiteHeader';
-import { supportEmail } from '@/lib/env';
+import { creditMarkupRate, creditsModeEnabled, stripeConfigured, supportEmail } from '@/lib/env';
 import { deploymentFeatureOn } from '@/lib/features';
 import { catalogPrices, formatPrice } from '@/lib/stripe';
 
 export const metadata: Metadata = {
-  title: 'Pricing',
+  title: 'Pay for research',
   description:
-    'Plans for towns, cities, and multi-borough jurisdictions. Hard research allowances, never overage charges; pay by card or annual invoice with a PO.',
+    'Public-good civic research: reading and publishing portraits is free; pay only for AI research tokens used or support the project with a donation.',
 };
 
-/**
- * Public pricing. Amounts come from Stripe by lookup key, so this page always
- * shows what checkout will charge; without Stripe it says "contact us"
- * rather than inventing numbers.
- *
- * There is no trial to offer ("No free trials for making donuts, but free to
- * view"): what is free is setting up a portrait and reading published ones,
- * and every plan pays for its research. Each plan's call to action starts a
- * portrait at /start when the deployment offers self-serve start, and is an
- * email to support when it does not (a sales-led deployment), so no button
- * leads to a page that does not exist.
- */
-export default async function PricingPage() {
+export default async function PricingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ donation?: string }>;
+}) {
   const prices = await catalogPrices();
   const contact = supportEmail();
   const selfServe = deploymentFeatureOn('self_serve');
+  const resolvedSearch = searchParams ? await searchParams : {};
+
+  // Show the public-good "Pay for research" & donations view when credit mode is
+  // enabled or when no fixed-tier Stripe subscription prices are configured.
+  if (creditsModeEnabled() || prices.size === 0) {
+    return (
+      <PayForResearchView
+        markupRate={creditMarkupRate()}
+        stripeEnabled={stripeConfigured()}
+        selfServe={selfServe}
+        supportEmail={contact}
+        donationStatus={resolvedSearch.donation}
+        returnPath="/pricing"
+      />
+    );
+  }
   // Only the intervals each plan is sold by (core sellsInterval): not Community by the month, whose
   // allowance could never build the doughnut the plan is bought for.
   const price = (id: (typeof PURCHASABLE_PLANS)[number], interval: 'month' | 'year') => {

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { eq } from 'drizzle-orm';
-import { billingEvents } from '@deep-fryer/db';
+import { billingEvents, recordCreditTopUp, recordDonation } from '@deep-fryer/db';
 import { stripeConfigured } from '@/lib/env';
+import { applyRun } from '@/lib/research';
 import { stripe, subscriptionIdOf, syncSubscription } from '@/lib/stripe';
 import { systemDb } from '@/lib/db';
 
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    let autoLaunch: { tenantId: string; runId: string } | null = null;
     const outcome = await systemDb().transaction(async (tx) => {
       const recorded = await tx
         .insert(billingEvents)
@@ -44,6 +46,46 @@ export async function POST(request: Request) {
         .onConflictDoNothing()
         .returning({ id: billingEvents.id });
       if (recorded.length === 0) return 'duplicate';
+
+      if (
+        (event.type === 'checkout.session.completed' ||
+          event.type === 'checkout.session.async_payment_succeeded') &&
+        (event.data.object as Stripe.Checkout.Session).mode === 'payment'
+      ) {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.payment_status !== 'paid') return 'ignored';
+        const amountCents = session.amount_total ?? 0;
+        const kind = session.metadata?.kind;
+        if (kind === 'research_credits') {
+          const orgId = session.metadata?.organization_id || session.client_reference_id || null;
+          if (!orgId || amountCents <= 0) return 'ignored';
+          await recordCreditTopUp(tx, {
+            organizationId: orgId,
+            amountCents,
+            stripeSessionId: session.id,
+            note: 'Research funds added via Stripe',
+            createdBy: session.metadata?.requested_by || null,
+          });
+          await tx.update(billingEvents).set({ organizationId: orgId }).where(eq(billingEvents.id, event.id));
+          if (session.metadata?.auto_launch_tenant_id && session.metadata?.auto_launch_run_id) {
+            autoLaunch = {
+              tenantId: session.metadata.auto_launch_tenant_id,
+              runId: session.metadata.auto_launch_run_id,
+            };
+          }
+          return 'applied';
+        }
+        if (kind === 'donation' && amountCents > 0) {
+          await recordDonation(tx, {
+            stripeSessionId: session.id,
+            amountCents,
+            currency: session.currency ?? 'usd',
+            donorEmail: session.customer_details?.email ?? null,
+            message: session.metadata?.message ?? null,
+          });
+          return 'applied';
+        }
+      }
 
       const subscriptionId = subscriptionIdOf(event);
       if (!subscriptionId) return 'ignored';
@@ -54,6 +96,19 @@ export async function POST(request: Request) {
       }
       return 'applied';
     });
+
+    if (autoLaunch) {
+      const target: { tenantId: string; runId: string } = autoLaunch;
+      try {
+        await applyRun(target.tenantId, target.runId);
+      } catch (launchErr) {
+        console.error(
+          `[billing webhook] credits credited, but auto-launch failed for run ${target.runId}`,
+          launchErr,
+        );
+      }
+    }
+
     return NextResponse.json({ received: true, outcome });
   } catch (err) {
     console.error(`[billing webhook] ${event.type} ${event.id} failed`, err);

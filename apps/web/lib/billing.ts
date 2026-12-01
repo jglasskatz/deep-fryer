@@ -14,10 +14,13 @@ import {
   type Standing,
 } from '@deep-fryer/core';
 import {
+  CREDITS_REQUIRED_MESSAGE,
   decideResearchSpend,
   firstDoughnutAddKeyMessage,
   firstDoughnutEligible,
+  listOrganizationCreditLedger,
   organizationApiKeysInfo,
+  organizationCreditBalanceCents,
   organizationHasAppliedResearch,
   portraitCount,
   researchRuns,
@@ -27,12 +30,18 @@ import {
   subscriptionFor,
   tenants,
   type OrganizationApiKeyInfo,
+  type OrganizationCreditLedgerRow,
   type ResearchFunding,
   type Subscription,
 } from '@deep-fryer/db';
 import { UserError } from './action-result';
 import { systemDb } from './db';
-import { bringYourOwnKeyAvailable, deploymentResearchKeyConfigured, supportEmail } from './env';
+import {
+  bringYourOwnKeyAvailable,
+  creditsModeEnabled,
+  deploymentResearchKeyConfigured,
+  supportEmail,
+} from './env';
 
 /**
  * Billing reads for pages (SPEC-v4 §3). One summary shape, so the org hub,
@@ -77,35 +86,54 @@ export interface BillingSummary {
    * whenever the plan's standing speaks for itself.
    */
   firstDoughnutNote: FirstDoughnutNote | null;
+  /** Prepaid research credit balance (in US cents) when pay-as-you-go credits are used. */
+  creditBalanceCents?: number;
+  /** Recent credit ledger entries (top-ups, research debits, staff grants). */
+  creditLedger?: OrganizationCreditLedgerRow[];
 }
 
 export const billingSummary = cache(async (organizationId: string): Promise<BillingSummary> => {
   const db = systemDb();
   const sub = await subscriptionFor(db, organizationId);
-  const [researchSessions, researchSessionsOnKey, portraits, seats, apiKeys, researchApplied] = await Promise.all([
-    sub ? researchSessionsUsed(db, organizationId, sub.currentPeriodStart) : 0,
-    sub ? researchSessionsOnOrganizationKey(db, organizationId, sub.currentPeriodStart) : 0,
-    portraitCount(db, organizationId),
-    seatCount(db, organizationId),
-    organizationApiKeysInfo(db, organizationId),
-    organizationHasAppliedResearch(db, organizationId),
-  ]);
+  const creditsOn = creditsModeEnabled();
+  const [researchSessions, researchSessionsOnKey, portraits, seats, apiKeys, researchApplied, creditBalanceCents, creditLedger] =
+    await Promise.all([
+      sub ? researchSessionsUsed(db, organizationId, sub.currentPeriodStart) : 0,
+      sub ? researchSessionsOnOrganizationKey(db, organizationId, sub.currentPeriodStart) : 0,
+      portraitCount(db, organizationId),
+      seatCount(db, organizationId),
+      organizationApiKeysInfo(db, organizationId),
+      organizationHasAppliedResearch(db, organizationId),
+      creditsOn ? organizationCreditBalanceCents(db, organizationId) : Promise.resolve(0),
+      creditsOn ? listOrganizationCreditLedger(db, organizationId, 30) : Promise.resolve([]),
+    ]);
   const apiKey = apiKeys.find((k) => k.provider === 'anthropic') ?? apiKeys[0] ?? null;
   const s = standing(sub);
-  // With no key on file the plan pays, and the plan's sessions run on the deployment's key.
+  // With no key on file the plan (or credit balance) pays, and sessions run on the deployment's key.
   const planUnusable = s.active && apiKey === null && !deploymentResearchKeyConfigured();
+  const creditsUsable = creditsOn && !s.active && (apiKey !== null || creditBalanceCents >= 100);
+  const creditsNeedKey = creditsOn && !s.active && apiKey === null && creditBalanceCents >= 100 && !deploymentResearchKeyConfigured();
   const route = firstDoughnutRoute({ subscription: sub, researchApplied, keyOnFile: apiKey !== null });
+  const blockedMessage = creditsOn && !s.active
+    ? creditsNeedKey
+      ? researchUnavailableNotice()
+      : creditsUsable
+        ? null
+        : CREDITS_REQUIRED_MESSAGE
+    : standingMessage(s.reason) ?? (planUnusable ? researchUnavailableNotice() : null);
   return {
     subscription: sub,
     plan: sub && isPlanId(sub.plan) ? PLANS[sub.plan] : null,
     standing: s,
-    blockedMessage: standingMessage(s.reason) ?? (planUnusable ? researchUnavailableNotice() : null),
+    blockedMessage,
     limits: sub ? effectiveLimits(sub) : null,
     usage: { researchSessions, researchSessionsOnKey, portraits, seats },
     apiKey,
     apiKeys,
     researchApplied,
-    firstDoughnutNote: route.note,
+    firstDoughnutNote: creditsOn ? null : route.note,
+    creditBalanceCents,
+    creditLedger,
   };
 });
 
@@ -386,6 +414,8 @@ export function previewResearchSpend(
     sessions,
     new Date(),
     { choice, firstFullBuild: fullBuild && !summary.researchApplied },
+    undefined,
+    creditsModeEnabled() ? { enabled: true, balanceCents: summary.creditBalanceCents ?? 0 } : undefined,
   );
   // A standing or quota refusal comes first, as at apply, and reads the same whoever pays.
   if (check.allowed) {

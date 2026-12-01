@@ -2,7 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type Stripe from 'stripe';
-import { FREE_SETUP_LIMITS, PLANS, PROVIDER_META, PURCHASABLE_PLANS, sellsInterval } from '@deep-fryer/core';
+import {
+  FREE_SETUP_LIMITS,
+  PLANS,
+  PROVIDER_META,
+  PURCHASABLE_PLANS,
+  formatUsdFromCents,
+  sellsInterval,
+} from '@deep-fryer/core';
 import { organizationBySlug } from '@deep-fryer/db';
 import { SiteHeader } from '@/components/site-header/SiteHeader';
 import { UsageMeter } from '@/components/billing/UsageMeter';
@@ -10,6 +17,9 @@ import { PlanPicker, type PickerPlan } from '@/components/billing/PlanPicker';
 import { PortalButton } from '@/components/billing/PortalButton';
 import { ContractForm } from '@/components/billing/ContractForm';
 import { ApiKeyForm } from '@/components/billing/ApiKeyForm';
+import { CreditTopUpCard } from '@/components/billing/CreditTopUpCard';
+import { DonateCard } from '@/components/billing/DonateCard';
+import { StaffCreditGrantForm } from '@/components/billing/StaffCreditGrantForm';
 import { ResearchCostEstimate } from '@/components/billing/ResearchCostEstimate';
 import { ContactText } from '@/components/billing/ContactText';
 import { getAuth, getOrgRole, getRole, roleAtLeast } from '@/lib/auth';
@@ -21,7 +31,13 @@ import {
   keyFundedSessionsNote,
   WARNING_COPY,
 } from '@/lib/billing';
-import { bringYourOwnKeyAvailable, hasDatabase, stripeConfigured, supportEmail } from '@/lib/env';
+import {
+  bringYourOwnKeyAvailable,
+  creditsModeEnabled,
+  hasDatabase,
+  stripeConfigured,
+  supportEmail,
+} from '@/lib/env';
 import { deploymentFeatureOn } from '@/lib/features';
 import { catalogPrices, formatPrice, stripe } from '@/lib/stripe';
 import { systemDb } from '@/lib/db';
@@ -55,11 +71,11 @@ export default async function BillingPage({
   searchParams,
 }: {
   params: Promise<{ org: string }>;
-  searchParams: Promise<{ checkout?: string }>;
+  searchParams: Promise<{ checkout?: string; credits?: string; donation?: string }>;
 }) {
   if (!hasDatabase()) redirect('/');
   const { org: orgSlug } = await params;
-  const { checkout } = await searchParams;
+  const { checkout, credits: creditsStatus, donation: donationStatus } = await searchParams;
   const org = await organizationBySlug(systemDb(), orgSlug);
   if (!org) notFound();
   const auth = await getAuth();
@@ -133,6 +149,18 @@ export default async function BillingPage({
   // the org hub and the research and policy pages (lib/billing.ts).
   const keyNote = keyFundedSessionsNote(summary);
 
+  const creditsOn = creditsModeEnabled();
+  const creditBalanceCents = summary.creditBalanceCents ?? 0;
+  const creditLedger = summary.creditLedger ?? [];
+
+  const LEDGER_LABEL: Record<string, string> = {
+    topup: 'Research funds added',
+    research_debit: 'Research run',
+    policy_debit: 'Policy analysis',
+    staff_grant: 'Community research waiver / grant',
+    refund: 'Adjustment',
+  };
+
   return (
     <>
       <SiteHeader variant="org" org={{ slug: org.slug, name: org.name }} />
@@ -142,15 +170,33 @@ export default async function BillingPage({
             ← {org.name}
           </Link>
         </p>
-        <h1 className="mt-2 text-3xl font-bold">Billing</h1>
+        <h1 className="mt-2 text-3xl font-bold">{creditsOn ? 'Pay for your research' : 'Billing'}</h1>
         {buildStep ? (
           <p className="mt-3 rounded bg-black/[0.03] p-3 text-sm">
             <Link className="font-medium underline" href={buildStep.href}>
               ← Back to building your doughnut
             </Link>{' '}
             <span className="text-[color:var(--color-muted)]">
-              ({buildStep.name}: choose a plan or add your key here, then build it there)
+              ({buildStep.name}: {creditsOn ? 'add research credits or your own API key here, then build it there' : 'choose a plan or add your key here, then build it there'})
             </span>
+          </p>
+        ) : null}
+
+        {creditsStatus === 'success' ? (
+          <p role="status" className="mt-4 rounded bg-green-50 p-3 text-sm text-green-900">
+            Research credits added — thank you. Your balance updates within a few seconds.{' '}
+            <Link className="underline" href={`/o/${org.slug}/billing`}>
+              Refresh balance
+            </Link>
+            .
+          </p>
+        ) : creditsStatus === 'canceled' ? (
+          <p className="mt-4 rounded bg-black/5 p-3 text-sm">Credit payment canceled; nothing was charged.</p>
+        ) : null}
+
+        {donationStatus === 'success' ? (
+          <p role="status" className="mt-4 rounded bg-green-50 p-3 text-sm text-green-900">
+            Thank you for donating to keep open civic research accessible for everyone.
           </p>
         ) : null}
 
@@ -171,6 +217,79 @@ export default async function BillingPage({
           <p className="mt-4 rounded bg-black/5 p-3 text-sm">Checkout canceled; nothing was charged.</p>
         ) : null}
 
+        {creditsOn ? (
+          <>
+            <section className="mt-6 rounded-xl border border-black/15 bg-white/60 p-6" aria-labelledby="credits-balance-heading">
+              <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-black/10 pb-4">
+                <div>
+                  <h2 id="credits-balance-heading" className="text-lg font-semibold">
+                    Research balance
+                  </h2>
+                  <p className="mt-1 text-sm text-[color:var(--color-muted)]">
+                    This is a public-good tool — reading and publishing portraits is always free. You only pay for
+                    completed research runs, and unused funds stay in your community&apos;s balance.
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="block text-xs uppercase tracking-wide text-[color:var(--color-muted)]">
+                    Available balance
+                  </span>
+                  <span className="text-3xl font-bold tabular-nums">
+                    {formatUsdFromCents(creditBalanceCents)}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-5">
+                <CreditTopUpCard
+                  orgSlug={org.slug}
+                  orgName={org.name}
+                  stripeEnabled={stripeConfigured()}
+                />
+              </div>
+            </section>
+
+            {creditLedger.length > 0 ? (
+              <section className="mt-8" aria-labelledby="credit-history-heading">
+                <h2 id="credit-history-heading" className="text-lg font-semibold">
+                  Research funding activity
+                </h2>
+                <div className="mt-2 overflow-x-auto rounded-lg border border-black/10 bg-white/60">
+                  <table className="w-full min-w-[460px] text-sm">
+                    <thead>
+                      <tr className="border-b border-black/10 bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[color:var(--color-muted)]">
+                        <th className="px-3 py-2.5 font-medium">Date</th>
+                        <th className="px-3 py-2.5 font-medium">Activity</th>
+                        <th className="px-3 py-2.5 text-right font-medium">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {creditLedger.map((entry) => (
+                        <tr key={entry.id} className="border-b border-black/10 last:border-b-0">
+                          <td className="px-3 py-2.5 tabular-nums text-[color:var(--color-muted)]">
+                            {entry.createdAt.toISOString().slice(0, 10)}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span className="font-medium">{LEDGER_LABEL[entry.kind] ?? entry.kind}</span>
+                            {entry.note ? (
+                              <span className="block text-xs text-[color:var(--color-muted)]">{entry.note}</span>
+                            ) : null}
+                          </td>
+                          <td
+                            className={`px-3 py-2.5 text-right font-semibold tabular-nums ${
+                              entry.amountCents >= 0 ? 'text-green-900' : ''
+                            }`}
+                          >
+                            {entry.amountCents >= 0 ? `+${formatUsdFromCents(entry.amountCents)}` : formatUsdFromCents(entry.amountCents)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            ) : null}
+          </>
+        ) : (
         <section className="mt-6 rounded-lg border border-black/10 p-4" aria-labelledby="current">
           <h2 id="current" className="text-lg font-semibold">
             {summary.plan ? `${summary.plan.name} plan` : 'No plan yet'}
@@ -244,6 +363,7 @@ export default async function BillingPage({
             </div>
           ) : null}
         </section>
+        )}
 
         <section id="api-key" className="mt-8 rounded-lg border border-black/10 p-4" aria-labelledby="api-key-heading">
           <h2 id="api-key-heading" className="text-lg font-semibold">
@@ -362,7 +482,7 @@ export default async function BillingPage({
           </section>
         ) : null}
 
-        {!stripeManaged && !awaitingCheckout ? (
+        {!creditsOn && !stripeManaged && !awaitingCheckout ? (
           <section className="mt-10" aria-labelledby="choose">
             <h2 id="choose" className="text-lg font-semibold">
               {sub && sub.plan !== 'trial' && summary.standing.active ? 'Move to online billing' : 'Choose a plan'}
@@ -397,8 +517,37 @@ export default async function BillingPage({
           </section>
         ) : null}
 
+        {creditsOn ? (
+          <section className="mt-8 rounded-xl border border-green-200 bg-green-50 p-5" aria-labelledby="donate-org-heading">
+            <h2 id="donate-org-heading" className="text-lg font-semibold">
+              Support this public-good project
+            </h2>
+            <p className="mt-1 text-sm text-[color:var(--color-muted)]">
+              Want to help sponsor open civic portraits and hosting for other communities?
+            </p>
+            <div className="mt-4">
+              <DonateCard
+                stripeEnabled={stripeConfigured()}
+                returnPath={`/o/${org.slug}/billing`}
+                compact
+              />
+            </div>
+          </section>
+        ) : null}
+
         {auth.isStaff ? (
           <section className="mt-10 rounded-lg border border-dashed border-black/30 p-4" aria-labelledby="staff">
+            {creditsOn ? (
+              <div className="mb-6 border-b border-black/10 pb-6">
+                <h2 className="text-lg font-semibold">Staff: grant research credits</h2>
+                <p className="mt-1 text-xs text-[color:var(--color-muted)]">
+                  Sponsor a community or civic partner with free research credits (recorded in the ledger).
+                </p>
+                <div className="mt-3">
+                  <StaffCreditGrantForm orgSlug={org.slug} />
+                </div>
+              </div>
+            ) : null}
             <h2 id="staff" className="text-lg font-semibold">
               Staff: contract terms
             </h2>

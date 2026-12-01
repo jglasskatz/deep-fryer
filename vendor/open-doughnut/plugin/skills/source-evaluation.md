@@ -17,10 +17,18 @@ Within a tier, prefer sources that are:
 
 Red flags that disqualify a source regardless of tier:
 
-- The number appears only in a press release or slide with no underlying
-  report.
-- Geography is ambiguous ("Santa Cruz" the city, county, or metro?).
-- The figure is a projection or goal presented as a measurement.
+- Secondary data aggregators, real-estate/lifestyle ranking sites, or
+  mirrored dashboards (e.g., Statista, DataUSA, NeighborhoodScout, Niche,
+  WorldPopulationReview, Wikipedia) when primary statistical agencies or
+  official municipal publications exist.
+- The number appears only in a press release, slide deck, or third-party
+  Doughnut summary with no verifiable underlying table or methodology.
+- Geography or boundary is ambiguous (city limits vs. county vs. MSA vs.
+  school/water district overlap — state the boundary explicitly).
+- The figure is a projection, target, or modeled synthetic estimate
+  presented as an observed measurement.
+- Survey universe or denominator mismatch when computing a rate (e.g.,
+  dividing a city numerator by a county denominator, or mixing data years).
 - Paywalled content you cannot actually read (do not summarize from
   snippets; treat as unavailable).
 

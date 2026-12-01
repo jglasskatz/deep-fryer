@@ -5,6 +5,8 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CONTRACT_PLANS,
+  MAX_STRIPE_AMOUNT_DOLLARS,
+  MIN_STRIPE_AMOUNT_DOLLARS,
   PLANS,
   emailFormat,
   PURCHASABLE_PLANS,
@@ -14,6 +16,7 @@ import {
   type PlanId,
 } from '@deep-fryer/core';
 import {
+  grantOrganizationCredits,
   organizationBySlug,
   organizations,
   subscriptionFor,
@@ -234,6 +237,119 @@ export const setContract = action(
       .insert(subscriptions)
       .values({ organizationId: org.id, ...values })
       .onConflictDoUpdate({ target: subscriptions.organizationId, set: values });
+    revalidatePath(`/o/${org.slug}/billing`);
+  },
+);
+
+const dollarAmountSchema = z.coerce
+  .number()
+  .finite('Enter a valid dollar amount.')
+  .min(MIN_STRIPE_AMOUNT_DOLLARS, `Enter at least $${MIN_STRIPE_AMOUNT_DOLLARS}.`)
+  .max(MAX_STRIPE_AMOUNT_DOLLARS, `Maximum single payment is $${MAX_STRIPE_AMOUNT_DOLLARS.toLocaleString('en-US')}.`);
+
+/**
+ * Voluntary public-good donation via Stripe Checkout (no sign-in required).
+ * Returns the hosted Stripe Checkout URL.
+ */
+export const startDonation = action(
+  async (input: { amountDollars: number; message?: string; returnPath?: string }) => {
+    const amountDollars = dollarAmountSchema.parse(input.amountDollars);
+    const amountCents = Math.round(amountDollars * 100);
+    const note = input.message?.trim().slice(0, 240) || '';
+    const safeReturn =
+      input.returnPath && input.returnPath.startsWith('/') && !input.returnPath.startsWith('//')
+        ? input.returnPath
+        : '/pay';
+    const base = `${appUrl()}${safeReturn}`;
+    const sep = base.includes('?') ? '&' : '?';
+
+    const session = await stripe().checkout.sessions.create({
+      mode: 'payment',
+      submit_type: 'donate',
+      line_items: [
+        {
+          price_data: {
+            currency: 'usd',
+            unit_amount: amountCents,
+            product_data: {
+              name: 'Support deep-fryer civic research',
+              description: 'Voluntary contribution supporting open public-good doughnut portraits and hosting.',
+            },
+          },
+          quantity: 1,
+        },
+      ],
+      metadata: {
+        kind: 'donation',
+        ...(note ? { message: note } : {}),
+      },
+      success_url: `${base}${sep}donation=success`,
+      cancel_url: `${base}${sep}donation=canceled`,
+    });
+    if (!session.url) throw new Error('donation checkout session has no url');
+    return { url: session.url };
+  },
+);
+
+/**
+ * Prepaid research credit top-up via Stripe Checkout (mode: 'payment').
+ * Credited 1:1 into `organization_credit_ledger` on webhook confirmation;
+ * actual AI runs debit `raw_token_cost * (1 + DF_CREDIT_MARKUP)`.
+ */
+export const startCreditTopUp = action(
+  async (input: { orgSlug: string; amountDollars: number }) => {
+    const org = await orgForBilling(input.orgSlug);
+    const amountDollars = dollarAmountSchema.parse(input.amountDollars);
+    const amountCents = Math.round(amountDollars * 100);
+    const ctx = await getAuth();
+    const customer = await ensureCustomer(org, { email: org.billingEmail ?? ctx.email });
+    const base = `${appUrl()}/o/${org.slug}/billing`;
+
+    const session = await stripe().checkout.sessions.create({
+      mode: 'payment',
+      customer,
+      client_reference_id: org.id,
+      line_items: [
+        {
+          price_data: {
+            currency: 'usd',
+            unit_amount: amountCents,
+            product_data: {
+              name: 'Pay for research — compute credits',
+              description: `Prepaid AI research credits for ${org.name} (billed at actual token cost + infrastructure share; unused credits never expire).`,
+            },
+          },
+          quantity: 1,
+        },
+      ],
+      metadata: {
+        kind: 'research_credits',
+        organization_id: org.id,
+        ...(ctx.userId ? { requested_by: ctx.userId } : {}),
+      },
+      success_url: `${base}?credits=success`,
+      cancel_url: `${base}?credits=canceled`,
+    });
+    if (!session.url) throw new Error('credit checkout session has no url');
+    return { url: session.url };
+  },
+);
+
+/** Staff only: grant free research credits to a community or civic partner. */
+export const staffGrantCredits = action(
+  async (input: { orgSlug: string; amountDollars: number; note?: string }) => {
+    const ctx = await getAuth();
+    if (!ctx.isStaff) throw new UserError('Only deep-fryer staff can grant research credits.');
+    const amountDollars = dollarAmountSchema.parse(input.amountDollars);
+    const amountCents = Math.round(amountDollars * 100);
+    const org = await organizationBySlug(systemDb(), input.orgSlug);
+    if (!org) throw new UserError('Unknown organization.');
+    await grantOrganizationCredits(systemDb(), {
+      organizationId: org.id,
+      amountCents,
+      note: input.note?.trim().slice(0, 200) || 'Public-good research grant',
+      createdBy: ctx.userId,
+    });
     revalidatePath(`/o/${org.slug}/billing`);
   },
 );

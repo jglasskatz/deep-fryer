@@ -43,8 +43,14 @@ vi.mock('@/lib/db', () => ({
   systemTransaction: (fn: (db: unknown) => unknown) => fn(untouchable),
 }));
 
-/** Actions meant to work without signing in (lib/involvement-actions.ts, lib/translation-requests.ts). */
-const PUBLIC = new Set(['submitInvolvement', 'requestTranslation']);
+/** Actions meant to work without signing in (involvement, translation, donations, waivers, GitHub hosting submissions). */
+const PUBLIC = new Set([
+  'submitInvolvement',
+  'requestTranslation',
+  'startDonation',
+  'submitResearchWaiver',
+  'submitHostedRepoRequest',
+]);
 
 /** The answers that mean "sign in" or "not with the role this needs". */
 const NOT_SIGNED_IN = [
@@ -52,7 +58,7 @@ const NOT_SIGNED_IN = [
   /^This needs the (viewer|moderator|editor|owner) role on this portrait\.$/,
   /^This needs an organization owner or billing role\.$/,
   /^Only an organization owner can add, replace, or remove its Anthropic API key\.$/,
-  /^Only deep-fryer staff can set contract terms\.$/,
+  /^Only deep-fryer staff can (set contract terms|grant research credits|review research waivers|update research settings|review hosted portrait submissions)\.$/,
 ];
 
 /** Wrong in every field an action reads: lists that are not lists, oversized ones, the wrong types. */

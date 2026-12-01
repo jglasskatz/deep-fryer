@@ -129,14 +129,14 @@ function RenewableFutureLightLines({ progress }: { progress: number }) {
     >
       <defs>
         <radialGradient id="df-thriving-glow" cx="50%" cy="52%" r="48%">
-          <stop offset="0%" stopColor="#6fa07e" stopOpacity={0.14 * auraT} />
-          <stop offset="48%" stopColor="#cfa959" stopOpacity={0.09 * auraT} />
-          <stop offset="100%" stopColor="#cfa959" stopOpacity="0" />
+          <stop offset="0%" stopColor="#94cc52" stopOpacity={0.18 * auraT} />
+          <stop offset="48%" stopColor="#dfb648" stopOpacity={0.12 * auraT} />
+          <stop offset="100%" stopColor="#dfb648" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="df-light-gold" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#bf9940" stopOpacity="0.8" />
-          <stop offset="50%" stopColor="#528265" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#bf9940" stopOpacity="0.8" />
+          <stop offset="0%" stopColor="#d4a738" stopOpacity="0.85" />
+          <stop offset="50%" stopColor="#7bb846" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#d4a738" stopOpacity="0.85" />
         </linearGradient>
       </defs>
 
@@ -299,18 +299,18 @@ function heroCanvasTheme(dark: boolean) {
         outerTextColour: '#f2f0e8',
         limitStrokeColour: 'rgba(242, 240, 232, 0.34)',
         separatorColour: 'rgba(20, 24, 20, 0.52)',
-        donutFrosting: '#2d503c',
-        donutFilling: '#568567',
-        donutFillingOuter: '#3f6b51',
+        donutFrosting: '#466e26',
+        donutFilling: '#93c84a',
+        donutFillingOuter: '#669f36',
       }
     : {
         transparent: true,
         outerTextColour: '#1d221c',
         limitStrokeColour: 'rgba(40, 48, 40, 0.32)',
         separatorColour: 'rgba(255, 255, 255, 0.78)',
-        donutFrosting: '#3c664c',
-        donutFilling: '#7ba989',
-        donutFillingOuter: '#5b8a6b',
+        donutFrosting: '#56852d',
+        donutFilling: '#b4dc58',
+        donutFillingOuter: '#7db53e',
       };
 }
 

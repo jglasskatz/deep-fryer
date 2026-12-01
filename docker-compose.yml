@@ -26,6 +26,12 @@ x-app-env: &app-env
   DF_DISABLED_FEATURES: ${DF_DISABLED_FEATURES:-}
   # How a group pays for its first doughnut: paid (the default when empty) or own (docs/deploy.md).
   DF_FIRST_DOUGHNUT: ${DF_FIRST_DOUGHNUT:-}
+  # Public-good pay-as-you-go research credits & donations ('credits') or fixed subscriptions ('subscriptions').
+  DF_BILLING_MODE: ${DF_BILLING_MODE:-}
+  # Markup charge added to actual model token cost: multiplier = (1 + DF_CREDIT_MARKUP), default 0.15 -> 1.15x.
+  DF_CREDIT_MARKUP: ${DF_CREDIT_MARKUP:-0.15}
+  # Carbon-free routing policy: 'optional' (toggle, defaults on) or 'carbon_free_only'.
+  DF_CARBON_ROUTING_POLICY: ${DF_CARBON_ROUTING_POLICY:-optional}
 
 # Sign-in, mail, billing and the public site's settings: the web app's
 # integrations, also given to the ops shell (migrate) so scripts/preflight.ts
@@ -181,8 +187,8 @@ services:
         condition: service_completed_successfully
     environment:
       <<: [*app-env, *integrations-env]
-      # Whether the worker has a research key: "true" when any deployment provider key is set
-      # (or DF_RESEARCH_KEY_CONFIGURED=true is set explicitly in .env).
+      # Whether the worker has a research key: "true" when ANTHROPIC_API_KEY is set
+      # or DF_RESEARCH_KEY_CONFIGURED=true is set explicitly (e.g. for OpenAI/Gemini-only hosts).
       DF_RESEARCH_KEY_CONFIGURED: ${DF_RESEARCH_KEY_CONFIGURED:-${ANTHROPIC_API_KEY:+true}}
       # Model keys & routing passed to web so `ask_portrait` Q&A works out of the box when enabled.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

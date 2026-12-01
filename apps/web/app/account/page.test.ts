@@ -61,11 +61,11 @@ describe('the account page and starting a portrait', () => {
   };
 
   for (const [who, make] of Object.entries(cases)) {
-    it(`offers ${who} a portrait that is free to set up and paid to build — never a trial`, async () => {
+    it(`offers ${who} a portrait without legacy trial or official-only framing`, async () => {
       overview = make();
       const html = await accountPage();
       expect(html).toContain('href="/start"');
-      expect(html).toMatch(/free to set up; building it needs a plan/);
+      expect(html).toMatch(/ask your group(&#x27;|')?s organizer for an invitation/i);
       expect(html).not.toMatch(/trial/i);
     });
 
@@ -73,7 +73,7 @@ describe('the account page and starting a portrait', () => {
       overview = make();
       const html = await accountPage('self_serve');
       expect(html).not.toContain('href="/start"');
-      expect(html).toMatch(/portrait(&#x27;|')?s? owner for an invitation/);
+      expect(html).toMatch(/ask your group(&#x27;|')?s organizer for an invitation/i);
       expect(html).not.toMatch(/trial/i);
     });
   }

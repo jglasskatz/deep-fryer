@@ -32,7 +32,13 @@ Working rules:
   and renders as an honest gray wedge.
 - **Denominators matter.** Per-capita values use the jurisdiction's
   population for the data year, from the same statistical family as the
-  numerator where possible.
+  numerator where possible. When computing rates from primary counts (e.g.,
+  cost-burdened renters or homelessness per 10,000), confirm both numerator
+  and denominator share the same geography boundary and universe (e.g., excluding
+  "not computed" households).
 - **Never average away inequity.** Where an indicator hides distributional
   gaps, prefer the disaggregated figure the jurisdiction publishes, and say
   so in the finding's notes.
+- **Civic actions must be grounded.** Only suggest real, currently operating
+  programs or public participation avenues verified from primary pages in
+  this session; prefer direct program/service URLs over generic homepages.

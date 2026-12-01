@@ -54,12 +54,14 @@ export function adminNavLinks({
   orgSlug,
   features,
   counts,
+  billingLabel = 'Billing',
 }: {
   tenantSlug: string;
   /** The organization holding the portrait, for its billing page. */
   orgSlug: string | null;
   features: PortraitFeatures;
   counts: { heldComments: number; newSubmissions: number } | null;
+  billingLabel?: string;
 }): NavLink[] {
   const a = `/${tenantSlug}/admin`;
   const links: NavLink[] = [
@@ -86,7 +88,7 @@ export function adminNavLinks({
   if (features.custom_pages) links.push({ href: `${a}/pages`, label: 'Pages' });
   links.push({ href: `${a}/members`, label: 'Members' });
   links.push({ href: `${a}/settings`, label: 'Settings' });
-  if (orgSlug) links.push({ href: `/o/${orgSlug}/billing`, label: 'Billing' });
+  if (orgSlug) links.push({ href: `/o/${orgSlug}/billing`, label: billingLabel });
   links.push({ href: `/${tenantSlug}`, label: 'Public site ↗' });
   return links;
 }

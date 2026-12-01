@@ -90,13 +90,12 @@ export default async function AccountPage() {
                 {selfServe ? (
                   <>
                     <Link className="underline" href="/start">
-                      Set up a portrait
+                      Start a portrait
                     </Link>{' '}
-                    for your jurisdiction — free to set up; building it needs a plan — or ask your city&apos;s
-                    portrait owner for an invitation.
+                    for your community, or ask your group&apos;s organizer for an invitation.
                   </>
                 ) : (
-                  <>Ask your city&apos;s portrait owner for an invitation.</>
+                  <>Ask your group&apos;s organizer for an invitation.</>
                 )}
               </p>
             ) : (
@@ -198,18 +197,18 @@ export default async function AccountPage() {
           // gives in "Organizations", framed for the staff it is meant for.
           <section className="mt-10 rounded-lg border border-black/10 p-4" aria-labelledby="for-staff">
             <h2 id="for-staff" className="text-lg font-semibold">
-              For city staff
+              Start or join a community portrait
             </h2>
             <p className="mt-2 text-sm text-[color:var(--color-muted)]">
-              Joining a portrait&apos;s discussion needs nothing more than this account. If you work
-              for a city or county, ask your portrait&apos;s owner for an invitation
+              Joining a portrait&apos;s discussion needs nothing more than this account. To map your
+              town, city, or region, ask your group&apos;s organizer for an invitation
               {selfServe ? (
                 <>
                   , or{' '}
                   <Link className="underline" href="/start">
-                    set up a portrait
+                    start a portrait
                   </Link>{' '}
-                  for your jurisdiction (free to set up; building it needs a plan).
+                  for your community.
                 </>
               ) : (
                 '.'

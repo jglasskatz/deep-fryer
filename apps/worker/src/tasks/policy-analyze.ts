@@ -8,8 +8,10 @@ import {
   POLICY_DIMENSION_SLUGS,
   POLICY_OUTPUT_LIMITS,
   POLICY_NO_BASELINE,
+  creditMarkupFromEnv,
   policyAnalysisOutputSchema,
   policyAnalysisPrompt,
+  priceSessionUsage,
   projectDimensions,
   freezePolicyPortrait,
   type DimensionData,
@@ -19,8 +21,10 @@ import {
 import {
   getDb,
   logSafeError,
+  organizationForTenant,
   policyAnalyses,
   publishedDoughnut,
+  recordPolicyCreditDebit,
   tenantConfig,
   tenants,
   users,
@@ -303,6 +307,25 @@ export const policyAnalyze: Task = async (rawPayload, helpers) => {
         completedAt: new Date(),
       })
       .where(and(eq(policyAnalyses.id, analysisId), eq(policyAnalyses.status, 'running')));
+
+    if (analysis.funding === 'credits' && usage) {
+      try {
+        const org = await organizationForTenant(db, analysis.tenantId);
+        const rawCostUsd = priceSessionUsage(usage).dollars;
+        if (org && rawCostUsd > 0) {
+          await recordPolicyCreditDebit(db, {
+            organizationId: org.id,
+            policyAnalysisId: analysisId,
+            rawCostUsd,
+            markupRate: creditMarkupFromEnv(process.env),
+            note: `Policy analysis: ${analysis.title.slice(0, 80)}`,
+          });
+        }
+      } catch (creditErr) {
+        helpers.logger.error(`policy analysis ${analysisId}: failed to record credit debit: ${logSafeError(creditErr)}`);
+      }
+    }
+
     helpers.logger.info(
       `policy analysis ${analysisId} complete: ${parsed.data.impacts.length} impacts, ${projections.length} dimensions, ${fitted.adjustments.length} adjustments`,
     );

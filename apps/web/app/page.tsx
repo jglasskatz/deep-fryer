@@ -152,35 +152,6 @@ export default async function HomePage() {
         )}
 
         <PolicyImpactSlider />
-
-        <section className="border-t border-black/10 bg-white/50">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
-            <div>
-              <h2 className="font-semibold">Research you can audit</h2>
-              <p className="mt-2 text-sm text-[color:var(--color-muted)]">
-                Sources are exhausted in your priority order, each page is captured at retrieval,
-                and every figure is independently re-checked against its source before staff see
-                it. Data gaps are reported honestly, never filled with guesses.
-              </p>
-            </div>
-            <div>
-              <h2 className="font-semibold">Your staff decide what&apos;s published</h2>
-              <p className="mt-2 text-sm text-[color:var(--color-muted)]">
-                A review queue shows the worked scoring math and evidence for every proposed value.
-                Nothing reaches the public without a named person approving it, and every version
-                is kept — the record a records request needs.
-              </p>
-            </div>
-            <div>
-              <h2 className="font-semibold">Progress against adopted law</h2>
-              <p className="mt-2 text-sm text-[color:var(--color-muted)]">
-                Targets come from your own plans and local laws, with their due dates. Each
-                refresh shows which indicators are on track, which are slipping, and the pace
-                still required.
-              </p>
-            </div>
-          </div>
-        </section>
       </main>
     </>
   );

@@ -31,9 +31,13 @@ import {
   anthropicModelVerdict,
   appRoleVerdict,
   type AppRoleFacts,
+  billingModeChoice,
   contactAddressesVerdict,
+  creditMarkupFromEnv,
+  creditMultiplier,
   disabledFeaturesVerdict,
   errorDetail,
+  formatMarkupPercent,
   isSampleDataValue,
   modelAliasVerdict,
   modelLookupId,
@@ -321,24 +325,35 @@ async function stripeChecks() {
     status: key.startsWith('sk_live_') || key.startsWith('rk_live_') ? 'pass' : 'warn',
     detail: key.startsWith('sk_live_') || key.startsWith('rk_live_') ? 'live key' : 'test-mode key: no real payments will be taken',
   });
-  await guarded('stripe', 'catalog prices', async () => {
-    const keys = Object.values(PLANS).flatMap((p) => Object.values(p.stripeLookupKeys));
-    const prices: Stripe.Price[] = [];
-    for (let i = 0; i < keys.length; i += 10) {
-      prices.push(...(await stripe.prices.list({ lookup_keys: keys.slice(i, i + 10), active: true, limit: 100 })).data);
-    }
-    return stripeCatalogVerdict(keys, prices);
-  });
+  const mode = billingModeChoice(env);
+  if (mode === 'credits') {
+    const markup = creditMarkupFromEnv(env);
+    record('stripe', 'billing mode', {
+      status: 'pass',
+      detail: `credits + donations (${creditMultiplier(markup).toFixed(2)}× token cost = cost + ${formatMarkupPercent(markup)} infrastructure share)`,
+    });
+  } else {
+    await guarded('stripe', 'catalog prices', async () => {
+      const keys = Object.values(PLANS).flatMap((p) => Object.values(p.stripeLookupKeys));
+      const prices: Stripe.Price[] = [];
+      for (let i = 0; i < keys.length; i += 10) {
+        prices.push(...(await stripe.prices.list({ lookup_keys: keys.slice(i, i + 10), active: true, limit: 100 })).data);
+      }
+      return stripeCatalogVerdict(keys, prices);
+    });
+  }
   await guarded('stripe', 'webhook endpoint', async () => {
     const endpoints = (await stripe.webhookEndpoints.list({ limit: 100 })).data;
     return stripeWebhookVerdict(`${appUrl}/api/billing/webhook`, STRIPE_WEBHOOK_EVENTS, endpoints);
   });
-  await guarded('stripe', 'customer portal', async () => {
-    const configs = (await stripe.billingPortal.configurations.list({ is_default: true, limit: 1 })).data;
-    return configs[0]?.active
-      ? { status: 'pass', detail: `default configuration ${configs[0].id}` }
-      : { status: 'fail', detail: 'no active default portal configuration — run scripts/stripe-setup.ts --portal (docs/deploy.md §5)' };
-  });
+  if (mode !== 'credits') {
+    await guarded('stripe', 'customer portal', async () => {
+      const configs = (await stripe.billingPortal.configurations.list({ is_default: true, limit: 1 })).data;
+      return configs[0]?.active
+        ? { status: 'pass', detail: `default configuration ${configs[0].id}` }
+        : { status: 'fail', detail: 'no active default portal configuration — run scripts/stripe-setup.ts --portal (docs/deploy.md §5)' };
+    });
+  }
 }
 
 /**

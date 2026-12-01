@@ -3,17 +3,30 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { and, eq, isNotNull, or } from 'drizzle-orm';
-import { FREE_SETUP_LIMITS, SESSIONS_PER_FULL_REFRESH } from '@deep-fryer/core';
-import { organizationForTenant, researchRuns, tenantBySlug } from '@deep-fryer/db';
+import { framework } from '@deep-fryer/contract';
+import {
+  FREE_SETUP_LIMITS,
+  SESSIONS_PER_FULL_REFRESH,
+  defaultOperatorResearchConfig,
+} from '@deep-fryer/core';
+import {
+  getOperatorResearchConfig,
+  organizationCreditBalanceCents,
+  organizationForTenant,
+  researchRuns,
+  tenantBySlug,
+} from '@deep-fryer/db';
 import { SiteHeader } from '@/components/site-header/SiteHeader';
 import { PortraitForm } from '@/components/onboarding/PortraitForm';
 import { BuildDoughnut } from '@/components/onboarding/BuildDoughnut';
+import { StartResearchFlow, type SignedInOrgOption } from '@/components/onboarding/StartResearchFlow';
 import { howBuildingStarts, waysToPay } from '@/components/onboarding/payment-options';
 import { DOUGHNUT_ROUTES, routesWithoutResearch } from '@/components/onboarding/routes';
 import { LookItOver, StartStep, WhatYouHave, WithoutResearch } from '@/components/onboarding/StartSteps';
 import { ResearchCostEstimate } from '@/components/billing/ResearchCostEstimate';
 import { ContactText } from '@/components/billing/ContactText';
 import { AutoRefresh } from '@/components/admin/AutoRefresh';
+import { accountOverview } from '@/lib/account-data';
 import { getAuth, getOrgRole, getRole, roleAtLeast } from '@/lib/auth';
 import { billingSummary, firstDoughnutRoute, previewResearchSpend, researchUnavailableNotice } from '@/lib/billing';
 import { systemDb, userDb } from '@/lib/db';
@@ -21,6 +34,7 @@ import { seatsInEffect } from '@/lib/invitations';
 import { portraitStage, portraitStageFacts, startStepStates } from '@/lib/portrait-stage';
 import {
   bringYourOwnKeyAvailable,
+  creditsModeEnabled,
   deploymentResearchKeyConfigured,
   hasDatabase,
   stripeConfigured,
@@ -86,9 +100,71 @@ export default async function StartPage({
   searchParams: Promise<{ portrait?: string; checkout?: string; at?: string }>;
 }) {
   requireDeploymentFeature('self_serve');
+  const { portrait, checkout, at } = await searchParams;
+
+  // Public-good credits mode: clicking "Start a portrait" opens the guided
+  // research configurator -> payment / research waiver flow directly.
+  if (!portrait && creditsModeEnabled()) {
+    const dbReady = hasDatabase();
+    const auth = dbReady ? await getAuth().catch(() => null) : null;
+    const operatorConfig = dbReady
+      ? await getOperatorResearchConfig(systemDb())
+      : defaultOperatorResearchConfig();
+    let signedInOrgs: SignedInOrgOption[] = [];
+    if (dbReady && auth?.userId) {
+      try {
+        const overview = await accountOverview(auth.userId);
+        if (overview?.organizations.length) {
+          const db = systemDb();
+          signedInOrgs = await Promise.all(
+            overview.organizations.map(async (org) => ({
+              id: org.id,
+              slug: org.slug,
+              name: org.name,
+              balanceCents: await organizationCreditBalanceCents(db, org.id).catch(() => 0),
+            })),
+          );
+        }
+      } catch {
+        signedInOrgs = [];
+      }
+    }
+    const dims = framework.dimensions.map((d) => ({ slug: d.slug, name: d.name, ring: d.ring }));
+    return (
+      <>
+        <SiteHeader variant="account" />
+        <main id="main" className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-medium text-green-900">
+              Public-good civic research
+            </span>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              Start a portrait
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-[color:var(--color-muted)] sm:text-base">
+              Configure where you want researched, choose standard or custom dimensions, pick your
+              models and carbon-free option, then pay for your research or request a free /
+              sliding-scale waiver.
+            </p>
+          </div>
+          <div className="mt-8">
+            <StartResearchFlow
+              dimensions={dims}
+              operatorConfig={operatorConfig}
+              stripeEnabled={stripeConfigured()}
+              signedIn={Boolean(auth?.userId)}
+              signedInEmail={auth?.email ?? null}
+              signedInName={auth?.name ?? null}
+              signedInOrgs={signedInOrgs}
+            />
+          </div>
+        </main>
+      </>
+    );
+  }
+
   if (!hasDatabase()) redirect('/');
   const auth = await getAuth();
-  const { portrait, checkout, at } = await searchParams;
   const here = portrait ? `/start?portrait=${encodeURIComponent(portrait)}` : '/start';
   if (!auth.userId) redirect(`/login?next=${encodeURIComponent(here)}`);
 

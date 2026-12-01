@@ -6,6 +6,7 @@
  * reports the same list, so the two can never disagree.
  */
 import { decodeBase64 } from './base64.js';
+import { billingModeProblem, creditMarkupProblem } from './credits.js';
 
 export type Env = Record<string, string | undefined>;
 
@@ -122,5 +123,9 @@ export function productionEnvProblems(env: Env): string[] {
   }
   const firstDoughnut = firstDoughnutProblem(env);
   if (firstDoughnut) problems.push(firstDoughnut);
+  const billingMode = billingModeProblem(env);
+  if (billingMode) problems.push(billingMode);
+  const creditMarkup = creditMarkupProblem(env);
+  if (creditMarkup) problems.push(creditMarkup);
   return problems;
 }

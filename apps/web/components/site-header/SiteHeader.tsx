@@ -10,13 +10,15 @@ import { SignOutButton } from '@/components/pwa/SignOutButton';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { loginI18n } from '@/app/login/i18n';
 import { signInHref } from '@/app/login/sign-in';
+import { countPendingHostedRepoSubmissions, countPendingWaiverRequests } from '@deep-fryer/db';
+import { systemDb } from '@/lib/db';
 import { adminTenant } from '@/lib/admin-data';
 import { getAuth } from '@/lib/auth';
 import { evidenceUrl } from '@/lib/data';
 import { countHeldComments } from '@/lib/discussion';
 import { publishedCustomPages } from '@/lib/custom-pages';
 import { deploymentFeatureOn, portraitFeatures } from '@/lib/features';
-import { authConfigured, hasDatabase } from '@/lib/env';
+import { authConfigured, creditsModeEnabled, hasDatabase } from '@/lib/env';
 import { familyForTenant, organizationOfTenant, type Family } from '@/lib/family';
 import { countNewSubmissions } from '@/lib/involvement-admin';
 import { getI18n, getRequestPath } from '@/lib/i18n/server';
@@ -120,7 +122,21 @@ export async function SiteHeader({ variant, tenant, family, familyView, org }: S
     // the reader's language — a 404 under /es/… — so they say which language they are in (WCAG 3.1.2).
     const lang = locale === 'en' ? undefined : 'en';
     if (variant === 'landing') links.push({ href: '/#portraits', label: 'Existing doughnuts', lang });
+    links.push({ href: '/pay', label: 'Pay for research', lang });
     if (auth?.userId) links.push({ href: '/account', label: 'My portraits', lang });
+    if (auth?.isStaff) {
+      const pendingReviews = hasDatabase()
+        ? (await countPendingWaiverRequests(systemDb())) +
+          (await countPendingHostedRepoSubmissions(systemDb()))
+        : 0;
+      links.push({
+        href: '/admin/waivers',
+        label: 'Operator admin',
+        count: pendingReviews,
+        countLabel: 'pending reviews',
+        lang,
+      });
+    }
     // Starting a portrait is the deployment's self_serve feature: without it /start is a 404, so no link.
     if (deploymentFeatureOn('self_serve')) links.push({ href: '/start', label: 'Start a portrait', primary: true, lang });
   }
@@ -147,7 +163,15 @@ export async function SiteHeader({ variant, tenant, family, familyView, org }: S
   if (variant === 'admin' && tenant) {
     const features = await portraitFeatures(tenant.slug);
     const counts = hasDatabase() ? await adminQueueCounts(tenant.slug, features) : null;
-    links.push(...adminNavLinks({ tenantSlug: tenant.slug, orgSlug: tenantOrg?.slug ?? null, features, counts }));
+    links.push(
+      ...adminNavLinks({
+        tenantSlug: tenant.slug,
+        orgSlug: tenantOrg?.slug ?? null,
+        features,
+        counts,
+        billingLabel: creditsModeEnabled() ? 'Pay for research' : 'Billing',
+      }),
+    );
   }
 
   async function doSignOut() {

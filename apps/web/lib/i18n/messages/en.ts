@@ -411,10 +411,10 @@ export const en = {
   /** The sign-in page (SPEC-v6 §2.2). */
   login: {
     title: 'Sign in',
-    intro: 'Residents sign in to join a portrait’s discussion. City staff use their work account.',
-    /** Replaces `intro` when the person is on the way to setting up their city's portrait (/start): city staff, not residents. */
-    startIntro: 'Sign in to set up your city’s doughnut — use your work email.',
-    microsoft: 'Continue with Microsoft (work account)',
+    intro: 'Sign in to build a community doughnut or join a portrait’s discussion.',
+    /** Replaces `intro` when the person is on the way to setting up their community's portrait (/start). */
+    startIntro: 'Sign in to start a doughnut portrait for your community.',
+    microsoft: 'Continue with Microsoft',
     google: 'Continue with Google',
     emailLabel: 'Email me a sign-in link',
     emailPlaceholder: 'you@example.org',
@@ -422,8 +422,8 @@ export const en = {
     sending: 'Sending…',
     noMethods: 'No sign-in method is configured on this server.',
     /** {link} is the "start a portrait" link. */
-    newHere: 'Are you city staff? After signing in you can {link}.',
-    startLink: 'start a portrait for your jurisdiction',
+    newHere: 'Want to map your community? After signing in you can {link}.',
+    startLink: 'start a doughnut portrait',
     checkTitle: 'Check your email',
     checkBody: 'We sent a sign-in link to the address you entered. It works once and expires in 15 minutes.',
     checkHelp: 'Not there after a few minutes? Check your spam folder, or send another link.',

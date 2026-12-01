@@ -1,13 +1,17 @@
-import { and, eq, gte, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import {
+  DEFAULT_MIN_CREDIT_START_CENTS,
   POLICY_ANALYSIS_SESSIONS,
   RESEARCH_PROVIDERS,
   checkResearchQuota,
+  computeCreditChargeCents,
+  defaultOperatorResearchConfig,
   effectiveLimits,
   standing,
   standingMessage,
   weightedSessionCredits,
   type FirstDoughnut,
+  type OperatorResearchConfig,
   type ResearchPlan,
   type ResearchProvider,
   type ResearchQuotaCheck,
@@ -15,18 +19,28 @@ import {
 } from '@deep-fryer/core';
 import type { DbExecutor } from './client.js';
 import {
+  deploymentSettings,
   dimensions,
+  donations,
   organizationApiKeys,
+  organizationCreditLedger,
   organizationMembers,
   organizations,
   policyAnalyses,
+  portraitHostSubmissions,
   researchFundingEnum,
   researchRuns,
+  researchWaiverRequests,
   subscriptions,
   tenantMembers,
   tenants,
   type Organization,
+  type OrganizationCreditLedgerRow,
+  type PortraitHostSubmissionRow,
+  type ResearchWaiverRequestRow,
   type Subscription,
+  type WaiverKind,
+  type WaiverStatus,
 } from './schema.js';
 
 /**
@@ -450,6 +464,413 @@ export async function planIsFullBuild(
  * plan again. Without a key it is told it can add one. An organization in
  * good standing, or one with a retired trial, is decided as before.
  */
+export interface CreditSpendOptions {
+  /** Whether pay-as-you-go research credits are enabled on this deployment. */
+  enabled: boolean;
+  /** Current signed credit balance for this organization in US cents. */
+  balanceCents: number;
+  /** Minimum balance required to start a credit-funded run (defaults to 100 cents = $1.00). */
+  minStartCents?: number;
+}
+
+export const CREDITS_REQUIRED_MESSAGE =
+  'Add research credits under Pay for research — or add your own model API key — to run research. Setting up and reading portraits is always free.';
+
+export async function organizationCreditBalanceCents(
+  db: DbExecutor,
+  organizationId: string,
+): Promise<number> {
+  const [row] = await db
+    .select({
+      balance: sql<number>`coalesce(sum(${organizationCreditLedger.amountCents}), 0)::int`,
+    })
+    .from(organizationCreditLedger)
+    .where(eq(organizationCreditLedger.organizationId, organizationId));
+  return Number(row?.balance ?? 0);
+}
+
+export async function listOrganizationCreditLedger(
+  db: DbExecutor,
+  organizationId: string,
+  limit = 50,
+): Promise<OrganizationCreditLedgerRow[]> {
+  return db
+    .select()
+    .from(organizationCreditLedger)
+    .where(eq(organizationCreditLedger.organizationId, organizationId))
+    .orderBy(desc(organizationCreditLedger.createdAt))
+    .limit(limit);
+}
+
+/** Idempotently record a paid Stripe Checkout research credit top-up. Returns true when newly credited. */
+export async function recordCreditTopUp(
+  db: DbExecutor,
+  values: {
+    organizationId: string;
+    amountCents: number;
+    stripeSessionId: string;
+    note?: string | null;
+    createdBy?: string | null;
+  },
+): Promise<boolean> {
+  if (!Number.isInteger(values.amountCents) || values.amountCents <= 0) {
+    throw new RangeError(`credit top-up must be positive whole cents, got ${values.amountCents}`);
+  }
+  const inserted = await db
+    .insert(organizationCreditLedger)
+    .values({
+      organizationId: values.organizationId,
+      kind: 'topup',
+      amountCents: values.amountCents,
+      stripeSessionId: values.stripeSessionId,
+      note: values.note ?? 'Stripe research credit top-up',
+      createdBy: values.createdBy ?? null,
+    })
+    .onConflictDoNothing()
+    .returning({ id: organizationCreditLedger.id });
+  return inserted.length > 0;
+}
+
+/** Idempotently debit actual research token cost * (1 + markupRate) for a completed/partial run. */
+export async function recordResearchCreditDebit(
+  db: DbExecutor,
+  values: {
+    organizationId: string;
+    researchRunId: string;
+    rawCostUsd: number;
+    markupRate: number;
+    note?: string | null;
+  },
+): Promise<number> {
+  const chargeCents = computeCreditChargeCents(values.rawCostUsd, values.markupRate);
+  if (chargeCents <= 0) return 0;
+  const inserted = await db
+    .insert(organizationCreditLedger)
+    .values({
+      organizationId: values.organizationId,
+      kind: 'research_debit',
+      amountCents: -chargeCents,
+      rawCostUsd: values.rawCostUsd,
+      markupRate: values.markupRate,
+      researchRunId: values.researchRunId,
+      note: values.note ?? null,
+    })
+    .onConflictDoNothing()
+    .returning({ id: organizationCreditLedger.id });
+  return inserted.length > 0 ? chargeCents : 0;
+}
+
+/** Idempotently debit actual policy-analysis token cost * (1 + markupRate). */
+export async function recordPolicyCreditDebit(
+  db: DbExecutor,
+  values: {
+    organizationId: string;
+    policyAnalysisId: string;
+    rawCostUsd: number;
+    markupRate: number;
+    note?: string | null;
+  },
+): Promise<number> {
+  const chargeCents = computeCreditChargeCents(values.rawCostUsd, values.markupRate);
+  if (chargeCents <= 0) return 0;
+  const inserted = await db
+    .insert(organizationCreditLedger)
+    .values({
+      organizationId: values.organizationId,
+      kind: 'policy_debit',
+      amountCents: -chargeCents,
+      rawCostUsd: values.rawCostUsd,
+      markupRate: values.markupRate,
+      policyAnalysisId: values.policyAnalysisId,
+      note: values.note ?? null,
+    })
+    .onConflictDoNothing()
+    .returning({ id: organizationCreditLedger.id });
+  return inserted.length > 0 ? chargeCents : 0;
+}
+
+/** Staff-granted research credits (for civic partners, grants, or testing). */
+export async function grantOrganizationCredits(
+  db: DbExecutor,
+  values: {
+    organizationId: string;
+    amountCents: number;
+    note: string;
+    createdBy: string | null;
+  },
+): Promise<void> {
+  if (!Number.isInteger(values.amountCents) || values.amountCents === 0) {
+    throw new RangeError('grant amount must be a non-zero integer in cents');
+  }
+  await db.insert(organizationCreditLedger).values({
+    organizationId: values.organizationId,
+    kind: values.amountCents > 0 ? 'staff_grant' : 'refund',
+    amountCents: values.amountCents,
+    note: values.note,
+    createdBy: values.createdBy,
+  });
+}
+
+/** Idempotently record a paid voluntary donation from Stripe Checkout. */
+export async function recordDonation(
+  db: DbExecutor,
+  values: {
+    stripeSessionId: string;
+    amountCents: number;
+    currency?: string;
+    donorEmail?: string | null;
+    message?: string | null;
+  },
+): Promise<boolean> {
+  if (!Number.isInteger(values.amountCents) || values.amountCents <= 0) return false;
+  const inserted = await db
+    .insert(donations)
+    .values({
+      stripeSessionId: values.stripeSessionId,
+      amountCents: values.amountCents,
+      currency: values.currency ?? 'usd',
+      donorEmail: values.donorEmail ?? null,
+      message: values.message ?? null,
+    })
+    .onConflictDoNothing()
+    .returning({ id: donations.id });
+  return inserted.length > 0;
+}
+
+export const OPERATOR_RESEARCH_SETTING_KEY = 'research_billing';
+
+/** Load operator-configured research billing & carbon routing settings (with env fallbacks). */
+export async function getOperatorResearchConfig(
+  db: DbExecutor,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<OperatorResearchConfig> {
+  const defaults = defaultOperatorResearchConfig(env);
+  try {
+    const [row] = await db
+      .select()
+      .from(deploymentSettings)
+      .where(eq(deploymentSettings.key, OPERATOR_RESEARCH_SETTING_KEY));
+    if (!row?.value) return defaults;
+    const v = row.value as Partial<OperatorResearchConfig>;
+    const carbonRoutingPolicy =
+      v.carbonRoutingPolicy === 'carbon_free_only' || v.carbonRoutingPolicy === 'optional'
+        ? v.carbonRoutingPolicy
+        : defaults.carbonRoutingPolicy;
+    const creditMarkup =
+      typeof v.creditMarkup === 'number' && Number.isFinite(v.creditMarkup) && v.creditMarkup >= 0 && v.creditMarkup <= 5
+        ? v.creditMarkup
+        : defaults.creditMarkup;
+    const enabledModelIds =
+      Array.isArray(v.enabledModelIds) && v.enabledModelIds.length > 0
+        ? v.enabledModelIds.filter((x): x is string => typeof x === 'string')
+        : defaults.enabledModelIds;
+    const defaultModelId =
+      typeof v.defaultModelId === 'string' && enabledModelIds.includes(v.defaultModelId)
+        ? v.defaultModelId
+        : (enabledModelIds[0] ?? defaults.defaultModelId);
+    const showBenchmarkMetrics =
+      typeof v.showBenchmarkMetrics === 'boolean' ? v.showBenchmarkMetrics : defaults.showBenchmarkMetrics;
+    return {
+      creditMarkup,
+      carbonRoutingPolicy,
+      enabledModelIds,
+      defaultModelId,
+      showBenchmarkMetrics,
+    };
+  } catch {
+    // Graceful fallback before migration 0029 is applied in local dev.
+    return defaults;
+  }
+}
+
+export async function saveOperatorResearchConfig(
+  db: DbExecutor,
+  config: OperatorResearchConfig,
+  updatedBy: string | null,
+): Promise<void> {
+  const value = config as unknown as Record<string, unknown>;
+  await db
+    .insert(deploymentSettings)
+    .values({
+      key: OPERATOR_RESEARCH_SETTING_KEY,
+      value,
+      updatedBy,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: deploymentSettings.key,
+      set: { value, updatedBy, updatedAt: new Date() },
+    });
+}
+
+export async function createWaiverRequest(
+  db: DbExecutor,
+  values: {
+    organizationId?: string | null;
+    tenantId?: string | null;
+    requesterUserId?: string | null;
+    placeName: string;
+    region?: string | null;
+    contactName?: string | null;
+    contactEmail: string;
+    waiverKind: WaiverKind;
+    proposedContributionCents: number;
+    reason: string;
+    dimensionMode: 'standard' | 'custom';
+    selectedDimensions: string[];
+    modelOptionId: string;
+    carbonFree: boolean;
+    estimatedCostCents: number;
+  },
+): Promise<ResearchWaiverRequestRow> {
+  const [row] = await db
+    .insert(researchWaiverRequests)
+    .values({
+      organizationId: values.organizationId ?? null,
+      tenantId: values.tenantId ?? null,
+      requesterUserId: values.requesterUserId ?? null,
+      placeName: values.placeName,
+      region: values.region ?? null,
+      contactName: values.contactName ?? null,
+      contactEmail: values.contactEmail,
+      waiverKind: values.waiverKind,
+      proposedContributionCents: Math.max(0, Math.round(values.proposedContributionCents)),
+      reason: values.reason,
+      dimensionMode: values.dimensionMode,
+      selectedDimensions: values.selectedDimensions,
+      modelOptionId: values.modelOptionId,
+      carbonFree: values.carbonFree,
+      estimatedCostCents: Math.max(0, Math.round(values.estimatedCostCents)),
+      status: 'pending',
+    })
+    .returning();
+  if (!row) throw new Error('failed to insert research waiver request');
+  return row;
+}
+
+export async function listWaiverRequests(
+  db: DbExecutor,
+  status?: WaiverStatus,
+  limit = 100,
+): Promise<ResearchWaiverRequestRow[]> {
+  const query = db.select().from(researchWaiverRequests);
+  if (status) {
+    return query.where(eq(researchWaiverRequests.status, status)).orderBy(desc(researchWaiverRequests.createdAt)).limit(limit);
+  }
+  return query.orderBy(desc(researchWaiverRequests.createdAt)).limit(limit);
+}
+
+export async function countPendingWaiverRequests(db: DbExecutor): Promise<number> {
+  try {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(researchWaiverRequests)
+      .where(eq(researchWaiverRequests.status, 'pending'));
+    return Number(row?.n ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+export async function reviewWaiverRequest(
+  db: DbExecutor,
+  values: {
+    id: string;
+    decision: 'approved' | 'declined';
+    reviewedBy: string | null;
+    reviewNote?: string | null;
+    grantedCreditsCents?: number | null;
+  },
+): Promise<ResearchWaiverRequestRow | null> {
+  const [row] = await db
+    .update(researchWaiverRequests)
+    .set({
+      status: values.decision,
+      reviewedBy: values.reviewedBy,
+      reviewNote: values.reviewNote ?? null,
+      grantedCreditsCents: values.grantedCreditsCents ?? null,
+      reviewedAt: new Date(),
+    })
+    .where(and(eq(researchWaiverRequests.id, values.id), eq(researchWaiverRequests.status, 'pending')))
+    .returning();
+  return row ?? null;
+}
+
+export async function createHostedRepoSubmission(
+  db: DbExecutor,
+  values: {
+    requesterUserId?: string | null;
+    placeName: string;
+    region?: string | null;
+    repoUrl: string;
+    contactName?: string | null;
+    contactEmail: string;
+    notes?: string | null;
+  },
+): Promise<PortraitHostSubmissionRow> {
+  const [row] = await db
+    .insert(portraitHostSubmissions)
+    .values({
+      requesterUserId: values.requesterUserId ?? null,
+      placeName: values.placeName,
+      region: values.region ?? null,
+      repoUrl: values.repoUrl,
+      contactName: values.contactName ?? null,
+      contactEmail: values.contactEmail,
+      notes: values.notes ?? null,
+      status: 'pending',
+    })
+    .returning();
+  if (!row) throw new Error('failed to insert portrait host submission');
+  return row;
+}
+
+export async function listHostedRepoSubmissions(
+  db: DbExecutor,
+  status?: WaiverStatus,
+  limit = 100,
+): Promise<PortraitHostSubmissionRow[]> {
+  const query = db.select().from(portraitHostSubmissions);
+  if (status) {
+    return query.where(eq(portraitHostSubmissions.status, status)).orderBy(desc(portraitHostSubmissions.createdAt)).limit(limit);
+  }
+  return query.orderBy(desc(portraitHostSubmissions.createdAt)).limit(limit);
+}
+
+export async function countPendingHostedRepoSubmissions(db: DbExecutor): Promise<number> {
+  try {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(portraitHostSubmissions)
+      .where(eq(portraitHostSubmissions.status, 'pending'));
+    return Number(row?.n ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+export async function reviewHostedRepoSubmission(
+  db: DbExecutor,
+  values: {
+    id: string;
+    decision: 'approved' | 'declined';
+    reviewedBy: string | null;
+    reviewNote?: string | null;
+  },
+): Promise<PortraitHostSubmissionRow | null> {
+  const [row] = await db
+    .update(portraitHostSubmissions)
+    .set({
+      status: values.decision,
+      reviewedBy: values.reviewedBy,
+      reviewNote: values.reviewNote ?? null,
+      reviewedAt: new Date(),
+    })
+    .where(and(eq(portraitHostSubmissions.id, values.id), eq(portraitHostSubmissions.status, 'pending')))
+    .returning();
+  return row ?? null;
+}
+
 export function decideResearchSpend(
   sub: Subscription | null,
   used: number,
@@ -458,8 +879,31 @@ export function decideResearchSpend(
   now: Date = new Date(),
   first: FirstDoughnutFacts = PAID_FIRST_DOUGHNUT,
   strategy?: StrategyName,
+  credits?: CreditSpendOptions,
 ): Omit<ResearchGate, 'subscription'> {
   const requestedCredits = weightedSessionCredits(requested, strategy);
+  const subActive = Boolean(sub && standing(sub, now).active);
+
+  if (credits?.enabled && !subActive) {
+    if (hasOrganizationKey) {
+      return {
+        funding: 'organization_key',
+        check: { allowed: true, used, limit: 0, remaining: 0, message: null },
+      };
+    }
+    const minStart = credits.minStartCents ?? DEFAULT_MIN_CREDIT_START_CENTS;
+    if (credits.balanceCents >= minStart) {
+      return {
+        funding: 'credits',
+        check: { allowed: true, used, limit: 0, remaining: 0, message: null },
+      };
+    }
+    return {
+      funding: 'credits',
+      check: { allowed: false, used, limit: 0, remaining: 0, message: CREDITS_REQUIRED_MESSAGE },
+    };
+  }
+
   if (first.choice === 'own' && first.firstFullBuild && firstDoughnutEligible(sub, now)) {
     if (hasOrganizationKey) {
       return {
@@ -475,7 +919,7 @@ export function decideResearchSpend(
   if (!hasOrganizationKey) {
     return { funding: 'plan', check: checkResearchQuota(sub, used, requestedCredits, now) };
   }
-  if (!sub || !standing(sub, now).active) {
+  if (!sub || !subActive) {
     // Standing refusals read the same whoever pays; checkResearchQuota phrases them.
     return { funding: 'organization_key', check: checkResearchQuota(sub, used, requestedCredits, now) };
   }
@@ -520,13 +964,31 @@ export async function gateResearchSpend(
     firstDoughnut?: FirstDoughnut;
     run?: { tenantId: string; plan: ResearchPlan };
     strategy?: StrategyName;
+    creditsEnabled?: boolean;
+    minCreditStartCents?: number;
   } = {},
 ): Promise<ResearchGate> {
   const sub = await lockSubscription(tx, organizationId);
   const used = sub ? await researchSessionsUsed(tx, organizationId, sub.currentPeriodStart) : 0;
   const hasKey = (await organizationApiKeyInfo(tx, organizationId)) !== null;
+  let credits: CreditSpendOptions | undefined;
+  if (options.creditsEnabled) {
+    if (!sub) {
+      await tx
+        .select({ id: organizations.id })
+        .from(organizations)
+        .where(eq(organizations.id, organizationId))
+        .for('no key update');
+    }
+    const balanceCents = await organizationCreditBalanceCents(tx, organizationId);
+    credits = {
+      enabled: true,
+      balanceCents,
+      minStartCents: options.minCreditStartCents,
+    };
+  }
   let first = PAID_FIRST_DOUGHNUT;
-  if (options.firstDoughnut === 'own' && options.run && firstDoughnutEligible(sub, now)) {
+  if (!options.creditsEnabled && options.firstDoughnut === 'own' && options.run && firstDoughnutEligible(sub, now)) {
     if (!sub) {
       // NO KEY UPDATE: serialises gates without blocking rows that merely reference the organization.
       await tx
@@ -541,5 +1003,5 @@ export async function gateResearchSpend(
     first = { choice: 'own', firstFullBuild };
   }
   const strategy = options.strategy ?? options.run?.plan.strategy;
-  return { subscription: sub, ...decideResearchSpend(sub, used, hasKey, requested, now, first, strategy) };
+  return { subscription: sub, ...decideResearchSpend(sub, used, hasKey, requested, now, first, strategy, credits) };
 }

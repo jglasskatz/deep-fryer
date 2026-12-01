@@ -10,7 +10,12 @@
  * anonymous owner access or drops sign-in emails.
  */
 
-import { productionEnvProblems } from '@deep-fryer/core';
+import {
+  billingModeChoice,
+  creditMarkupFromEnv,
+  productionEnvProblems,
+  type BillingMode,
+} from '@deep-fryer/core';
 
 export const isProduction = (): boolean => process.env.NODE_ENV === 'production';
 
@@ -35,6 +40,14 @@ export const emailSignInEnabled = (): boolean => smtpConfigured() || !isProducti
 
 export const stripeConfigured = (): boolean =>
   Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
+
+/** Deployment billing model (`'credits'` for public-good pay-as-you-go + donations, or `'subscriptions'`). */
+export const billingMode = (): BillingMode => billingModeChoice(process.env);
+
+export const creditsModeEnabled = (): boolean => billingMode() === 'credits';
+
+/** Markup rate added on top of underlying model token cost (`1 + charge`, default `0.15` -> `1.15x`). */
+export const creditMarkupRate = (): number => creditMarkupFromEnv(process.env);
 
 /**
  * DF_SECRETS_KEY (SPEC-v7 §4): the AES-256 key organizations' own Anthropic

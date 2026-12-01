@@ -10,11 +10,14 @@ import {
 import { frameworkDimension, type PortraitConfig } from '@deep-fryer/contract';
 import {
   PROVIDER_META,
+  creditMarkupFromEnv,
   emptyUsage,
+  maxRawSpendUsdForBalance,
   parseResearchProvider,
   priceSessionUsage,
   providerForModel,
   resolveProviderEnvKey,
+  summarizeRunCosts,
   type ContentSupported,
   type FindingPayload,
   type FindingTriageVerification,
@@ -34,7 +37,11 @@ import {
   dimensions,
   findings,
   getDb,
+  getOperatorResearchConfig,
   logSafeError,
+  organizationCreditBalanceCents,
+  organizationForTenant,
+  recordResearchCreditDebit,
   researchRuns,
   researchSessions,
   tenants,
@@ -572,6 +579,31 @@ export const researchApply: Task = async (rawPayload, helpers) => {
           tokenUsage: sql`coalesce(${researchRuns.tokenUsage}, '{}'::jsonb) || ${JSON.stringify(usage)}::jsonb`,
         })
         .where(eq(researchRuns.id, runId));
+
+      if (status === 'complete' && run.funding === 'credits') {
+        try {
+          const org = await organizationForTenant(db, run.tenantId);
+          const rawCostUsd = summarizeRunCosts(usage).known_estimated_usd ?? 0;
+          if (org && rawCostUsd > 0) {
+            const operatorConfig = await getOperatorResearchConfig(db, process.env);
+            const markupRate = operatorConfig.creditMarkup;
+            const chargedCents = await recordResearchCreditDebit(db, {
+              organizationId: org.id,
+              researchRunId: runId,
+              rawCostUsd,
+              markupRate,
+              note: `Research run (${Object.keys(usage).length} metered steps)`,
+            });
+            if (chargedCents > 0) {
+              helpers.logger.info(
+                `run ${runId}: debited ${(chargedCents / 100).toFixed(2)} USD credits (raw $${rawCostUsd.toFixed(4)} × ${(1 + markupRate).toFixed(2)})`,
+              );
+            }
+          }
+        } catch (creditErr) {
+          helpers.logger.error(`run ${runId}: failed to record credit debit: ${logSafeError(creditErr)}`);
+        }
+      }
     };
 
     try {
@@ -1069,11 +1101,23 @@ export const researchApply: Task = async (rawPayload, helpers) => {
       // Hard per-run dollar circuit breaker (MAX_RUN_USD, default $150): checked
       // between sessions using live priceSessionUsage(foldedUsage) so runaway
       // retry or escalation loops halt cleanly with all completed findings preserved.
+      // For credit-funded runs, also bound raw provider spend by the org's
+      // available credit balance / (1 + DF_CREDIT_MARKUP) so a run never overspends.
       const maxRunBudget = resolveMaxRunUsd(process.env.MAX_RUN_USD);
       if (!maxRunBudget.valid) {
         helpers.logger.warn(
           `MAX_RUN_USD=${JSON.stringify(process.env.MAX_RUN_USD)} is not a positive dollar amount; defaulting to $${DEFAULT_MAX_RUN_USD}`,
         );
+      }
+      let effectiveMaxRunUsd = maxRunBudget.value;
+      if (run.funding === 'credits') {
+        const org = await organizationForTenant(db, run.tenantId);
+        if (org) {
+          const balanceCents = await organizationCreditBalanceCents(db, org.id);
+          const operatorConfig = await getOperatorResearchConfig(db, process.env);
+          const creditCapUsd = maxRawSpendUsdForBalance(balanceCents, operatorConfig.creditMarkup);
+          effectiveMaxRunUsd = Math.min(effectiveMaxRunUsd, Math.max(0.01, creditCapUsd));
+        }
       }
 
       // Bounded pool: next session starts as soon as a slot frees. A refused
@@ -1084,7 +1128,7 @@ export const researchApply: Task = async (rawPayload, helpers) => {
         items: indexedDimensionSpecs,
         concurrency: concurrency.value,
         getUsage: () => usage,
-        maxRunUsd: maxRunBudget.value,
+        maxRunUsd: effectiveMaxRunUsd,
         shouldStop: () => Boolean(keyFailure),
         onBudgetExceeded: (check) => {
           helpers.logger.warn(`run ${runId}: ${check.note}`);
@@ -1096,7 +1140,7 @@ export const researchApply: Task = async (rawPayload, helpers) => {
 
       let budgetCapNote = poolResult.budgetCapNote;
       if (!budgetCapNote) {
-        const postDimBudget = checkRunBudget(usage, maxRunBudget.value);
+        const postDimBudget = checkRunBudget(usage, effectiveMaxRunUsd);
         if (postDimBudget.exceeded) {
           budgetCapNote = postDimBudget.note;
           helpers.logger.warn(`run ${runId}: ${budgetCapNote}`);

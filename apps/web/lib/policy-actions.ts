@@ -25,6 +25,7 @@ import { action, UserError } from './action-result';
 import { audit } from './audit';
 import { getAuth } from './auth';
 import { assertFundingUsable } from './billing';
+import { creditsModeEnabled } from './env';
 import { systemTransaction } from './db';
 import { requireTenantRoleWithFeature } from './features';
 import { POLICY_LIMITS } from './policy-limits';
@@ -155,7 +156,9 @@ export const createPolicyAnalysis = action(
       if (!fields.evaluationContext && !portrait?.dimensions.length) throw new UserError(POLICY_NO_BASELINE);
       const org = await organizationForTenant(tx, tenant.id);
       if (!org) throw new Error(`tenant ${tenant.id} has no organization`);
-      const gate = await gateResearchSpend(tx, org.id, POLICY_ANALYSIS_SESSIONS);
+      const gate = await gateResearchSpend(tx, org.id, POLICY_ANALYSIS_SESSIONS, new Date(), {
+        creditsEnabled: creditsModeEnabled(),
+      });
       if (!gate.check.allowed) throw new UserError(quotaMessage(gate.subscription, gate.check));
       // A session this server cannot run — on a key it cannot read, or on the plan without a research key of
       // its own — would only fail in the worker: refuse now, saving and counting nothing.

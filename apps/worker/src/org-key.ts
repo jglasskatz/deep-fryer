@@ -324,7 +324,7 @@ export async function sessionApiKey(
   rawSecretsKey: string | undefined = process.env.DF_SECRETS_KEY,
   provider: ResearchProvider = 'anthropic',
 ): Promise<string | null> {
-  if (funding === 'plan') return null;
+  if (funding === 'plan' || funding === 'credits') return null;
   const apiKey = await orgApiKeyForTenant(db, tenantId, rawSecretsKey, provider);
   if (apiKey === null) {
     throw new OrgKeyUnavailableError(orgKeyRemovedMessage(provider), { provider });

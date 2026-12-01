@@ -204,6 +204,13 @@
       "when": 1795601657314,
       "tag": "0028_multi_provider_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795900000000,
+      "tag": "0029_research_credits",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,7 @@ import {
 import { portraitConfigFromMap, tenantConfigMapIn } from './admin-data';
 import { UserError } from './action-result';
 import { assertFundingUsable, firstDoughnutSetting } from './billing';
+import { creditsModeEnabled } from './env';
 import { systemDb, userDb } from './db';
 import { plannedIndicatorsForDimension } from './planned-indicators';
 import { alreadyAppliedMessage } from './run-progress';
@@ -281,6 +282,7 @@ export async function applyRun(tenantId: string, runId: string) {
     const gate = await gateResearchSpend(tx, org.id, row.plan.sessions.length, new Date(), {
       firstDoughnut: firstDoughnutSetting(),
       run: { tenantId, plan: row.plan },
+      creditsEnabled: creditsModeEnabled(),
     });
     if (!gate.check.allowed) throw new UserError(gate.check.message ?? 'Research is not available on this plan.');
     // On a key this server cannot read, every session would fail in the worker: refuse now, applying nothing.

@@ -71,7 +71,7 @@ export const researchSessionKindEnum = pgEnum('research_session_kind', [
  * or analysis it let through (migration 0012); billing.ts ResearchFunding is
  * this enum's value type.
  */
-export const researchFundingEnum = pgEnum('research_funding', ['plan', 'organization_key']);
+export const researchFundingEnum = pgEnum('research_funding', ['plan', 'organization_key', 'credits']);
 export const moderationActionEnum = pgEnum('moderation_action', ['remove', 'restore', 'lock']);
 export const orgRoleEnum = pgEnum('org_role', ['owner', 'billing']);
 // Mirrors Stripe's subscription statuses so webhook sync is a straight copy;
@@ -699,6 +699,129 @@ export const billingEvents = pgTable('billing_events', {
   receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
   payload: jsonb('payload').notNull(),
 });
+
+export type CreditLedgerKind = 'topup' | 'research_debit' | 'policy_debit' | 'refund' | 'staff_grant';
+
+/**
+ * Immutable usage-based research credit ledger (migration 0029).
+ * Top-ups and staff grants are positive `amount_cents`; research and policy
+ * debits are negative `amount_cents`, recording exact `raw_cost_usd` and
+ * `markup_rate` (`1 + charge`, default 0.15 -> 1.15x) for full transparency.
+ */
+export const organizationCreditLedger = pgTable(
+  'organization_credit_ledger',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<CreditLedgerKind>().notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    rawCostUsd: real('raw_cost_usd'),
+    markupRate: real('markup_rate'),
+    researchRunId: uuid('research_run_id').references(() => researchRuns.id, { onDelete: 'set null' }),
+    policyAnalysisId: uuid('policy_analysis_id').references(() => policyAnalyses.id, { onDelete: 'set null' }),
+    stripeSessionId: text('stripe_session_id'),
+    note: text('note'),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    orgCreatedIdx: index('org_credit_ledger_org_created_idx').on(t.organizationId, t.createdAt),
+    kindCheck: check(
+      'org_credit_ledger_kind_check',
+      sql`${t.kind} IN ('topup', 'research_debit', 'policy_debit', 'refund', 'staff_grant')`,
+    ),
+  }),
+);
+
+/** Voluntary public-good donations processed via Stripe Checkout (migration 0029). */
+export const donations = pgTable(
+  'donations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    stripeSessionId: text('stripe_session_id').notNull().unique(),
+    amountCents: integer('amount_cents').notNull(),
+    currency: text('currency').notNull().default('usd'),
+    donorEmail: text('donor_email'),
+    message: text('message'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    amountPositive: check('donations_amount_positive', sql`${t.amountCents} > 0`),
+  }),
+);
+
+export type WaiverKind = 'free' | 'sliding_scale';
+export type WaiverStatus = 'pending' | 'approved' | 'declined';
+
+/** Community requests for free or sliding-scale research runs, held until staff reviews (migration 0029). */
+export const researchWaiverRequests = pgTable(
+  'research_waiver_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: uuid('organization_id').references(() => organizations.id, { onDelete: 'set null' }),
+    tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'set null' }),
+    requesterUserId: uuid('requester_user_id').references(() => users.id, { onDelete: 'set null' }),
+    placeName: text('place_name').notNull(),
+    region: text('region'),
+    contactName: text('contact_name'),
+    contactEmail: text('contact_email').notNull(),
+    waiverKind: text('waiver_kind').$type<WaiverKind>().notNull(),
+    proposedContributionCents: integer('proposed_contribution_cents').notNull().default(0),
+    reason: text('reason').notNull(),
+    dimensionMode: text('dimension_mode').$type<'standard' | 'custom'>().notNull().default('standard'),
+    selectedDimensions: jsonb('selected_dimensions').$type<string[]>().notNull().default([]),
+    modelOptionId: text('model_option_id').notNull(),
+    carbonFree: boolean('carbon_free').notNull().default(true),
+    estimatedCostCents: integer('estimated_cost_cents').notNull().default(0),
+    status: text('status').$type<WaiverStatus>().notNull().default('pending'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewNote: text('review_note'),
+    grantedCreditsCents: integer('granted_credits_cents'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    statusCreatedIdx: index('research_waiver_status_created_idx').on(t.status, t.createdAt),
+    kindCheck: check('research_waiver_kind_check', sql`${t.waiverKind} IN ('free', 'sliding_scale')`),
+    dimModeCheck: check('research_waiver_dim_mode_check', sql`${t.dimensionMode} IN ('standard', 'custom')`),
+    statusCheck: check('research_waiver_status_check', sql`${t.status} IN ('pending', 'approved', 'declined')`),
+  }),
+);
+
+/** Operator-editable deployment settings (e.g. research billing multiplier, carbon routing policy). */
+export const deploymentSettings = pgTable('deployment_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').$type<Record<string, unknown>>().notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Semi-technical community GitHub repo submissions requesting free public hosting (migration 0029). */
+export const portraitHostSubmissions = pgTable(
+  'portrait_host_submissions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    requesterUserId: uuid('requester_user_id').references(() => users.id, { onDelete: 'set null' }),
+    placeName: text('place_name').notNull(),
+    region: text('region'),
+    repoUrl: text('repo_url').notNull(),
+    contactName: text('contact_name'),
+    contactEmail: text('contact_email').notNull(),
+    notes: text('notes'),
+    status: text('status').$type<WaiverStatus>().notNull().default('pending'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewNote: text('review_note'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    statusCreatedIdx: index('portrait_host_sub_status_created_idx').on(t.status, t.createdAt),
+    statusCheck: check('portrait_host_sub_status_check', sql`${t.status} IN ('pending', 'approved', 'declined')`),
+    githubUrl: check('portrait_host_sub_github_url', sql`${t.repoUrl} LIKE 'https://github.com/%'`),
+  }),
+);
 
 // ---- Relations ----
 
@@ -1378,6 +1501,11 @@ export type OrganizationMember = typeof organizationMembers.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type NewSubscription = typeof subscriptions.$inferInsert;
+export type OrganizationCreditLedgerRow = typeof organizationCreditLedger.$inferSelect;
+export type DonationRow = typeof donations.$inferSelect;
+export type ResearchWaiverRequestRow = typeof researchWaiverRequests.$inferSelect;
+export type DeploymentSettingRow = typeof deploymentSettings.$inferSelect;
+export type PortraitHostSubmissionRow = typeof portraitHostSubmissions.$inferSelect;
 export type Tenant = typeof tenants.$inferSelect;
 export type NewTenant = typeof tenants.$inferInsert;
 export type TenantConfigRow = typeof tenantConfig.$inferSelect;

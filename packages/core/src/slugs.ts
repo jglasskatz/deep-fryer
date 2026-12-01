@@ -30,6 +30,7 @@ export const RESERVED_SLUGS = new Set([
   'new',
   'o',
   'offline',
+  'pay',
   'pricing',
   'privacy',
   'robots.txt',
