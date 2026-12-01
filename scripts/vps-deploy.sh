@@ -57,7 +57,8 @@ trap 'rm -rf "$TMP"' EXIT
 
 ARCHIVE="$TMP/deep-fryer-${RELEASE_ID}.tar.gz"
 say "Creating clean git release archive (${RELEASE_ID})"
-git archive --format=tar.gz -o "$ARCHIVE" HEAD
+# Exclude static snapshot archives (site/ & research/) so the runtime bundle stays ~2.5 MB instead of ~720 MB.
+git archive --format=tar.gz -o "$ARCHIVE" HEAD -- . ':!site' ':!research'
 SHA256="$(shasum -a 256 "$ARCHIVE" | awk '{print $1}')"
 printf '%s  %s\n' "$SHA256" "$(basename "$ARCHIVE")" > "${ARCHIVE}.sha256"
 ok "archive checksum: $SHA256"
