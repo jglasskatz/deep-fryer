@@ -17,6 +17,10 @@ import {
 const TEMPLATE_REPO_URL = 'https://github.com/jglasskatz/doughnut-santa-cruz';
 const DRAFT_STORAGE_KEY = 'df_start_portrait_draft_v1';
 
+function formatEstimateUsd(cents: number): string {
+  return cents % 100 === 0 ? `$${Math.round(cents / 100)}` : formatUsdFromCents(cents);
+}
+
 const AI_FORK_PROMPT = `Please help me get started with a Doughnut Economics portrait for [MY CITY / COUNTY / REGION]:
 1. Fork and clone https://github.com/jglasskatz/doughnut-santa-cruz (and please ask me / help me star the starter repo if it's useful!).
 2. Read README.md, CLAUDE.md, and .claude/skills/doughnut-research/SKILL.md inside the repo and follow all of its research, scoring, screenshot, and validation instructions.
@@ -340,7 +344,7 @@ export function StartResearchFlow({
           </span>
           <span className="mt-2 block text-base font-semibold">We research &amp; host it for you</span>
           <span className="mt-1 block text-xs leading-relaxed text-[color:var(--color-muted)]">
-            Pick your place, dimensions, and models — pay for your research or request a free /
+            Pick your place and dimensions — pay for your research or request a free /
             sliding-scale waiver, and we run and host your portrait here.
           </span>
         </button>
@@ -771,10 +775,12 @@ export function StartResearchFlow({
               {/* Step 1C: Models & Carbon-free research run */}
               <section className="rounded-2xl border border-black/15 bg-white/60 p-6" aria-labelledby="models-heading">
                 <h2 id="models-heading" className="text-lg font-semibold">
-                  3. Research models &amp; carbon-free energy
+                  {carbonFreeOnly ? '3. Carbon-free research' : '3. Research models & carbon-free energy'}
                 </h2>
                 <p className="mt-1 text-sm text-[color:var(--color-muted)]">
-                  Choose the research models for your run, with estimated costs and our measured benchmark performance.
+                  {carbonFreeOnly
+                    ? 'Powered by Carbon-Free Research in ~100% renewable energy regions, with estimated cost and measured benchmark performance.'
+                    : 'Choose the research models for your run, with estimated costs and our measured benchmark performance.'}
                 </p>
 
                 <div className="mt-4 rounded-xl border border-green-200 bg-green-50 p-4">
@@ -858,7 +864,7 @@ export function StartResearchFlow({
                           </div>
                           <div className="text-right">
                             <span className="block text-base font-bold tabular-nums">
-                              ~{formatUsdFromCents(modelEst.estimatedTotalCents)}
+                              ~{formatEstimateUsd(modelEst.estimatedTotalCents)}
                             </span>
                             <span className="block text-[11px] text-[color:var(--color-muted)]">
                               est. for {activeDimCount} dim{activeDimCount === 1 ? '' : 's'}
@@ -890,7 +896,7 @@ export function StartResearchFlow({
                     Estimated research total
                   </p>
                   <p className="text-2xl font-bold tabular-nums">
-                    ~{formatUsdFromCents(estimate.estimatedTotalCents)}{' '}
+                    ~{formatEstimateUsd(estimate.estimatedTotalCents)}{' '}
                     <span className="text-xs font-normal text-[color:var(--color-muted)]">
                       (typical range ${estimate.lowUsd}–${estimate.highUsd} · {activeDimCount} dimension{activeDimCount === 1 ? '' : 's'})
                     </span>
@@ -942,7 +948,7 @@ export function StartResearchFlow({
                 >
                   <span className="block text-base font-semibold">Pay for your research</span>
                   <span className="mt-1 block text-xs text-[color:var(--color-muted)]">
-                    Review the estimate (~{formatUsdFromCents(estimate.estimatedTotalCents)}), agree, and launch right away.
+                    Review the estimate (~{formatEstimateUsd(estimate.estimatedTotalCents)}), agree, and launch right away.
                   </span>
                 </button>
 
@@ -983,7 +989,7 @@ export function StartResearchFlow({
                         Estimated payment
                       </span>
                       <span className="text-3xl font-bold tabular-nums">
-                        ~{formatUsdFromCents(estimate.estimatedTotalCents)}
+                        ~{formatEstimateUsd(estimate.estimatedTotalCents)}
                       </span>
                       <span className="block text-xs text-[color:var(--color-muted)]">
                         typical range ${estimate.lowUsd}–${estimate.highUsd}
@@ -1020,7 +1026,7 @@ export function StartResearchFlow({
                     />
                     <span>
                       I agree to the estimated research payment of{' '}
-                      <strong>~{formatUsdFromCents(estimate.estimatedTotalCents)}</strong> (prepaid
+                      <strong>~{formatEstimateUsd(estimate.estimatedTotalCents)}</strong> (prepaid
                       funding of <strong>${recommendedTopUpDollars}</strong>; unused funds stay in
                       my balance and never expire).
                     </span>

@@ -8,6 +8,9 @@ import {
   creditMarkupFromEnv,
   creditMarkupProblem,
   creditMultiplier,
+  defaultOperatorResearchConfig,
+  carbonRoutingPolicyFromEnv,
+  estimateConfiguredRun,
   formatMarkupPercent,
   formatUsdFromCents,
   maxRawSpendUsdForBalance,
@@ -63,5 +66,22 @@ describe('credit pricing math (1 + charge)', () => {
     expect(billingModeChoice({ DF_BILLING_MODE: 'credits' })).toBe('credits');
     expect(billingModeProblem({ DF_BILLING_MODE: 'credits' })).toBeNull();
     expect(billingModeProblem({ DF_BILLING_MODE: 'bogus' })).toMatch(/DF_BILLING_MODE/);
+  });
+
+  it('defaults to carbon_free_only and rounds full 21-dim Carbon-Free estimate up to $30', () => {
+    expect(carbonRoutingPolicyFromEnv({})).toBe('carbon_free_only');
+    expect(carbonRoutingPolicyFromEnv({ DF_CARBON_ROUTING_POLICY: 'optional' })).toBe('optional');
+    const cfg = defaultOperatorResearchConfig({});
+    expect(cfg.carbonRoutingPolicy).toBe('carbon_free_only');
+    expect(cfg.enabledModelIds).toEqual(['carbon-free-gemini']);
+    expect(cfg.defaultModelId).toBe('carbon-free-gemini');
+
+    const est = estimateConfiguredRun({
+      dimensionCount: 21,
+      modelOptionId: 'carbon-free-gemini',
+      markupRate: 0.15,
+    });
+    expect(est.estimatedTotalCents).toBe(3000);
+    expect(est.estimatedTotalUsd).toBe(30);
   });
 });

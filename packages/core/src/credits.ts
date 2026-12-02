@@ -165,29 +165,20 @@ export const PUBLIC_RESEARCH_ESTIMATES: readonly ResearchEstimateTier[] = [
   {
     id: 'single-dimension',
     label: 'One dimension refresh',
-    models: 'GPT-6.2 Sol + GPT-6 Luna verifier',
+    models: 'Carbon-Free Research (gemini-4-hydrogen + gemini-4-neon)',
     scope: '1 dimension + evidence capture & independent verification',
-    lowRawUsd: 0.4,
-    typicalRawUsd: 1.5,
-    highRawUsd: 3.0,
+    lowRawUsd: 0.87,
+    typicalRawUsd: 1.74,
+    highRawUsd: 2.61,
   },
   {
-    id: 'full-portrait-efficient',
-    label: 'Full 21-dimension portrait (efficient)',
-    models: 'GPT-6.2 Sol + GPT-6 Luna verifier',
+    id: 'full-portrait-carbon-free',
+    label: 'Full 21-dimension portrait',
+    models: 'Carbon-Free Research (~100% renewable energy regions)',
     scope: 'Region overview + all 21 social & ecological dimensions',
-    lowRawUsd: 12,
-    typicalRawUsd: 24,
-    highRawUsd: 40,
-  },
-  {
-    id: 'full-portrait-frontier',
-    label: 'Full 21-dimension portrait (frontier)',
-    models: 'GPT-6.2 Astra / Claude Sonnet + Opus verifier',
-    scope: 'Highest-recall deep synthesis across all 21 dimensions',
-    lowRawUsd: 25,
-    typicalRawUsd: 45,
-    highRawUsd: 75,
+    lowRawUsd: 18,
+    typicalRawUsd: 26.08,
+    highRawUsd: 39.13,
   },
 ];
 
@@ -196,15 +187,15 @@ export const CREDIT_TOPUP_PRESET_DOLLARS = [5, 15, 30, 50] as const;
 
 /**
  * Operator policy for carbon-free research routing:
- * - `'optional'`: users can toggle carbon-free research routing (defaults ON).
- * - `'carbon_free_only'`: carbon-free routing is enforced as the only option.
+ * - `'carbon_free_only'`: carbon-free routing is enforced as the only option (default).
+ * - `'optional'`: users can toggle carbon-free research routing or choose other presets.
  */
 export const CARBON_ROUTING_POLICIES = ['optional', 'carbon_free_only'] as const;
 export type CarbonRoutingPolicy = (typeof CARBON_ROUTING_POLICIES)[number];
 
 export function carbonRoutingPolicyFromEnv(env: CreditEnv = process.env): CarbonRoutingPolicy {
   const raw = env.DF_CARBON_ROUTING_POLICY?.trim().toLowerCase() ?? '';
-  return raw === 'carbon_free_only' ? 'carbon_free_only' : 'optional';
+  return raw === 'optional' ? 'optional' : 'carbon_free_only';
 }
 
 export interface ResearchModelOption {
@@ -274,7 +265,7 @@ export const RESEARCH_MODEL_OPTIONS: readonly ResearchModelOption[] = [
     verifierModel: 'gemini-4-neon',
     carbonFreeCapable: true,
     carbonRegionLabel: 'Montréal (northamerica-northeast1, ~100% CFE)',
-    rawUsdPerDimension: 1.15,
+    rawUsdPerDimension: 1.23,
     rawUsdRegionContext: 0.25,
     metrics: {
       sourceLeaks: '0 source leaks (verified archive pipeline)',
@@ -315,7 +306,7 @@ export function defaultOperatorResearchConfig(env: CreditEnv = process.env): Ope
     creditMarkup: creditMarkupFromEnv(env),
     carbonRoutingPolicy,
     enabledModelIds,
-    defaultModelId: enabledModelIds[0] ?? 'balanced-sol',
+    defaultModelId: enabledModelIds[0] ?? 'carbon-free-gemini',
     showBenchmarkMetrics: true,
   };
 }
@@ -348,14 +339,15 @@ export function estimateConfiguredRun(input: {
   const modelOption = researchModelOptionById(input.modelOptionId);
   const markup = input.markupRate ?? DEFAULT_CREDIT_MARKUP;
   const rawUsd = modelOption.rawUsdRegionContext + count * modelOption.rawUsdPerDimension;
-  const totalCents = computeCreditChargeCents(rawUsd, markup);
-  const totalUsd = totalCents / 100;
+  const exactTotalCents = computeCreditChargeCents(rawUsd, markup);
+  const estimatedTotalCents = Math.max(100, Math.ceil(exactTotalCents / 100) * 100);
+  const totalUsd = estimatedTotalCents / 100;
   return {
     dimensionCount: count,
     modelOption,
     carbonFree: Boolean(input.carbonFree ?? modelOption.carbonFreeCapable),
     estimatedRawUsd: Math.round(rawUsd * 100) / 100,
-    estimatedTotalCents: totalCents,
+    estimatedTotalCents,
     estimatedTotalUsd: totalUsd,
     lowUsd: Math.max(1, Math.floor(totalUsd * 0.7)),
     highUsd: Math.max(2, Math.ceil(totalUsd * 1.45)),
