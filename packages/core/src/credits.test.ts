@@ -68,12 +68,12 @@ describe('credit pricing math (1 + charge)', () => {
     expect(billingModeProblem({ DF_BILLING_MODE: 'bogus' })).toMatch(/DF_BILLING_MODE/);
   });
 
-  it('defaults to carbon_free_only and rounds full 21-dim Carbon-Free estimate up to $30', () => {
-    expect(carbonRoutingPolicyFromEnv({})).toBe('carbon_free_only');
-    expect(carbonRoutingPolicyFromEnv({ DF_CARBON_ROUTING_POLICY: 'optional' })).toBe('optional');
+  it('shows all models with Carbon-Free Research first by default and rounds full 21-dim Carbon-Free estimate up to $30', () => {
+    expect(carbonRoutingPolicyFromEnv({})).toBe('optional');
+    expect(carbonRoutingPolicyFromEnv({ DF_CARBON_ROUTING_POLICY: 'carbon_free_only' })).toBe('carbon_free_only');
     const cfg = defaultOperatorResearchConfig({});
-    expect(cfg.carbonRoutingPolicy).toBe('carbon_free_only');
-    expect(cfg.enabledModelIds).toEqual(['carbon-free-gemini']);
+    expect(cfg.carbonRoutingPolicy).toBe('optional');
+    expect(cfg.enabledModelIds).toEqual(['carbon-free-gemini', 'balanced-sol', 'frontier-astra']);
     expect(cfg.defaultModelId).toBe('carbon-free-gemini');
 
     const est = estimateConfiguredRun({

@@ -30,8 +30,8 @@ x-app-env: &app-env
   DF_BILLING_MODE: ${DF_BILLING_MODE:-}
   # Markup charge added to actual model token cost: multiplier = (1 + DF_CREDIT_MARKUP), default 0.15 -> 1.15x.
   DF_CREDIT_MARKUP: ${DF_CREDIT_MARKUP:-0.15}
-  # Carbon-free routing policy: 'carbon_free_only' (enforced, default) or 'optional'.
-  DF_CARBON_ROUTING_POLICY: ${DF_CARBON_ROUTING_POLICY:-carbon_free_only}
+  # Carbon-free routing policy: 'optional' (all models shown with Carbon-Free first) or 'carbon_free_only'.
+  DF_CARBON_ROUTING_POLICY: ${DF_CARBON_ROUTING_POLICY:-optional}
 
 # Sign-in, mail, billing and the public site's settings: the web app's
 # integrations, also given to the ops shell (migrate) so scripts/preflight.ts

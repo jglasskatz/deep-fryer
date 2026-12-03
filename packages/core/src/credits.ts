@@ -164,7 +164,7 @@ export interface ResearchEstimateTier {
 export const PUBLIC_RESEARCH_ESTIMATES: readonly ResearchEstimateTier[] = [
   {
     id: 'single-dimension',
-    label: 'One dimension refresh',
+    label: 'One dimension refresh (Carbon-Free)',
     models: 'Carbon-Free Research (gemini-4-hydrogen + gemini-4-neon)',
     scope: '1 dimension + evidence capture & independent verification',
     lowRawUsd: 0.87,
@@ -173,12 +173,21 @@ export const PUBLIC_RESEARCH_ESTIMATES: readonly ResearchEstimateTier[] = [
   },
   {
     id: 'full-portrait-carbon-free',
-    label: 'Full 21-dimension portrait',
+    label: 'Full 21-dimension portrait (Carbon-Free · Recommended)',
     models: 'Carbon-Free Research (~100% renewable energy regions)',
     scope: 'Region overview + all 21 social & ecological dimensions',
     lowRawUsd: 18,
     typicalRawUsd: 26.08,
     highRawUsd: 39.13,
+  },
+  {
+    id: 'full-portrait-balanced',
+    label: 'Full 21-dimension portrait (Balanced / Deep Recall)',
+    models: 'GPT-6.2 Sol / Astra + Luna / Terra verifier',
+    scope: 'Alternative fast or highest-recall synthesis across all 21 dimensions',
+    lowRawUsd: 22,
+    typicalRawUsd: 31.4,
+    highRawUsd: 64,
   },
 ];
 
@@ -187,15 +196,15 @@ export const CREDIT_TOPUP_PRESET_DOLLARS = [5, 15, 30, 50] as const;
 
 /**
  * Operator policy for carbon-free research routing:
- * - `'carbon_free_only'`: carbon-free routing is enforced as the only option (default).
- * - `'optional'`: users can toggle carbon-free research routing or choose other presets.
+ * - `'optional'`: show all configured models with Carbon-Free Research selected first (default).
+ * - `'carbon_free_only'`: enforce Carbon-Free Research as the only option.
  */
 export const CARBON_ROUTING_POLICIES = ['optional', 'carbon_free_only'] as const;
 export type CarbonRoutingPolicy = (typeof CARBON_ROUTING_POLICIES)[number];
 
 export function carbonRoutingPolicyFromEnv(env: CreditEnv = process.env): CarbonRoutingPolicy {
   const raw = env.DF_CARBON_ROUTING_POLICY?.trim().toLowerCase() ?? '';
-  return raw === 'optional' ? 'optional' : 'carbon_free_only';
+  return raw === 'carbon_free_only' ? 'carbon_free_only' : 'optional';
 }
 
 export interface ResearchModelOption {
@@ -222,10 +231,27 @@ export interface ResearchModelOption {
 
 export const RESEARCH_MODEL_OPTIONS: readonly ResearchModelOption[] = [
   {
+    id: 'carbon-free-gemini',
+    label: 'Carbon-Free Research',
+    badge: 'Recommended · ~100% Carbon-Free Energy',
+    recommended: true,
+    provider: 'google',
+    researchModel: 'gemini-4-hydrogen',
+    verifierModel: 'gemini-4-neon',
+    carbonFreeCapable: true,
+    carbonRegionLabel: 'Montréal (northamerica-northeast1, ~100% CFE)',
+    rawUsdPerDimension: 1.23,
+    rawUsdRegionContext: 0.25,
+    metrics: {
+      sourceLeaks: '0 source leaks (verified archive pipeline)',
+      accuracyNote: 'Low-carbon Vertex / Gemini routing in ~100% renewable regions',
+      speedNote: 'Batch-friendly (~3–6 min / dimension)',
+    },
+  },
+  {
     id: 'balanced-sol',
     label: 'Balanced Civic Research',
-    badge: 'Recommended',
-    recommended: true,
+    badge: 'Fastest',
     provider: 'openai',
     researchModel: 'gpt-6.2-sol',
     verifierModel: 'gpt-6-luna',
@@ -254,23 +280,6 @@ export const RESEARCH_MODEL_OPTIONS: readonly ResearchModelOption[] = [
       sourceLeaks: '0 source leaks',
       accuracyNote: '3/4 exact-unit match · 7.75% mean error on golden benchmark',
       speedNote: 'Thorough (~4–7 min / dimension)',
-    },
-  },
-  {
-    id: 'carbon-free-gemini',
-    label: 'Carbon-Free Research',
-    badge: '~100% Carbon-Free Energy',
-    provider: 'google',
-    researchModel: 'gemini-4-hydrogen',
-    verifierModel: 'gemini-4-neon',
-    carbonFreeCapable: true,
-    carbonRegionLabel: 'Montréal (northamerica-northeast1, ~100% CFE)',
-    rawUsdPerDimension: 1.23,
-    rawUsdRegionContext: 0.25,
-    metrics: {
-      sourceLeaks: '0 source leaks (verified archive pipeline)',
-      accuracyNote: 'Low-carbon Vertex / Gemini routing in ~100% renewable regions',
-      speedNote: 'Batch-friendly (~3–6 min / dimension)',
     },
   },
 ];
