@@ -9,6 +9,7 @@ import { tenantDimensions, tenantReviewLabels, tenantRunSessionIds, tenantRuns }
 import { PortraitCostTotal, RunCostCell } from '@/components/admin/RunCostSummary';
 import { ReviewCalibrationSummary } from '@/components/admin/ReviewCalibrationSummary';
 import { requireAdminPage } from '@/lib/admin-guard';
+import { creditMarkupRate, creditsModeEnabled } from '@/lib/env';
 import { adminPageMetadata } from '@/lib/page-meta';
 import { billingSummary, keyFundedSessionsNote } from '@/lib/billing';
 import { UsageMeter } from '@/components/billing/UsageMeter';
@@ -47,6 +48,9 @@ export default async function ResearchPage({
   const keyNote = keyFundedSessionsNote(billing);
   // A queued run turns into a running one, and a running one settles, without anyone touching this page.
   const anyInProgress = runs.some((run) => runInProgress(runPhase(run)));
+  const activeRun = runs.find((run) => runInProgress(runPhase(run))) ?? null;
+  const isCredits = creditsModeEnabled();
+  const markup = creditMarkupRate();
 
   return (
     <>
@@ -59,6 +63,25 @@ export default async function ResearchPage({
           </Link>
         </p>
         <h1 className="mt-2 text-2xl font-bold">Research runs</h1>
+
+        {activeRun ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm">
+            <div>
+              <p className="font-semibold text-green-900">
+                Research run {activeRun.id.slice(0, 8)} is in progress
+              </p>
+              <p className="text-xs text-[color:var(--color-muted)]">
+                Watch the live Doughnut assembly, time estimate, and dimension progress in real time.
+              </p>
+            </div>
+            <Link
+              href={`/${tenant}/admin/research/${activeRun.id}`}
+              className="rounded-md bg-green-700 px-4 py-2 text-xs font-medium text-white hover:opacity-95"
+            >
+              Open live run view →
+            </Link>
+          </div>
+        ) : null}
 
         <section className="mt-4 rounded border border-black/10 p-3" aria-label="Research allowance">
           {/* The first-doughnut note, where the deployment has one, in place of the plan's standing (lib/billing.ts). */}
@@ -92,6 +115,8 @@ export default async function ResearchPage({
         <div className="mt-6">
           <NewRunForm
             tenantSlug={tenant}
+            creditsMode={isCredits}
+            creditMarkup={markup}
             dimensions={dims.map(({ dimension, published, latest }) => ({
               id: dimension.id,
               name: published?.data.name ?? latest?.data.name ?? dimension.slug,

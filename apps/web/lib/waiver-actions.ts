@@ -447,7 +447,7 @@ export const startHostedPortraitCheckout = action(
       await applyRun(created.tenant.id, created.runId);
       return {
         mode: 'launched' as const,
-        url: `/${created.tenant.slug}/admin/research`,
+        url: `/${created.tenant.slug}/admin/research/${created.runId}`,
       };
     }
 
@@ -477,8 +477,8 @@ export const startHostedPortraitCheckout = action(
         auto_launch_run_id: created.runId,
         auto_launch_tenant_id: created.tenant.id,
       },
-      success_url: `${appUrl()}/${created.tenant.slug}/admin/research?credits=success`,
-      cancel_url: `${appUrl()}/${created.tenant.slug}/admin/research?credits=canceled`,
+      success_url: `${appUrl()}/${created.tenant.slug}/admin/research/${created.runId}?credits=success`,
+      cancel_url: `${appUrl()}/${created.tenant.slug}/admin/research/${created.runId}?credits=canceled`,
     });
     if (!session.url) throw new Error('checkout session has no url');
     return { mode: 'checkout' as const, url: session.url };

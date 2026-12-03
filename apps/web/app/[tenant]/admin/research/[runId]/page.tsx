@@ -1,14 +1,26 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { isResearchStrategy, summarizeRunCosts, type ResearchPlan } from '@deep-fryer/core';
+import { framework } from '@deep-fryer/contract';
+import {
+  deriveVizLevel,
+  formatIndicatorValue,
+  isResearchStrategy,
+  summarizeRunCosts,
+  type ResearchPlan,
+} from '@deep-fryer/core';
 import { RunCostSummary } from '@/components/admin/RunCostSummary';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header/SiteHeader';
 import { ActionButton } from '@/components/admin/ActionButton';
 import { AutoRefresh } from '@/components/admin/AutoRefresh';
+import { LiveRunDoughnut, type LiveDimensionChip } from '@/components/admin/LiveRunDoughnut';
+import type { DoughnutDimension } from '@/components/doughnut/Doughnut';
 import { runWithSessions } from '@/lib/admin-data';
 import { requireAdminPage } from '@/lib/admin-guard';
+import { researchVersionData } from '@/lib/draft-portrait';
 import { supportEmail } from '@/lib/env';
+import { doughnutLabels } from '@/lib/i18n/doughnut';
+import { en } from '@/lib/i18n/messages/en';
 import { adminPageMetadata } from '@/lib/page-meta';
 import { applyResearchAction } from '@/lib/research-actions';
 import { runDimensionLabels, runFailureCauses } from '@/lib/review-data';
@@ -65,10 +77,14 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
  */
 export default async function RunDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string; runId: string }>;
+  searchParams?: Promise<{ credits?: string | string[] }>;
 }) {
   const { tenant, runId } = await params;
+  const query = searchParams ? await searchParams : undefined;
+  const creditsParam = typeof query?.credits === 'string' ? query.credits : undefined;
   // This page's own address, so a signed-out editor following the run-finished email comes back to it.
   const ctx = await requireAdminPage(tenant, 'editor', `/${tenant}/admin/research/${encodeURIComponent(runId)}`);
 
@@ -111,7 +127,93 @@ export default async function RunDetailPage({
   const sinceApply = run.appliedAt ? now.getTime() - run.appliedAt.getTime() : 0;
   const tookMs = run.appliedAt && run.completedAt ? run.completedAt.getTime() - run.appliedAt.getTime() : null;
   const ownKey = run.funding === 'organization_key';
+  const creditsFunded = run.funding === 'credits';
+  const awaitingWebhookLaunch = creditsParam === 'success' && phase === 'unapplied';
   const strategy = strategyLabel(run.plan);
+
+  // Build provisional live Doughnut wedges from findings completed so far in this run.
+  const fwRingBySlug = new Map(framework.dimensions.map((d) => [d.slug, d.ring] as const));
+  const itemBySlug = new Map(
+    progress.items.filter((i) => i.spec.kind === 'dimension').map((i) => [i.key, i]),
+  );
+  const findingsByDimSlug = new Map<string, typeof findings>();
+  for (const f of findings) {
+    const dimSlug = slugById.get(f.dimensionId);
+    if (!dimSlug) continue;
+    const list = findingsByDimSlug.get(dimSlug) ?? [];
+    list.push(f);
+    findingsByDimSlug.set(dimSlug, list);
+  }
+  const plannedDimSlugs = [...itemBySlug.keys()];
+  const orderedDimSlugs = plannedDimSlugs.length > 0
+    ? [
+        ...framework.dimensions.map((d) => d.slug).filter((s) => itemBySlug.has(s)),
+        ...plannedDimSlugs.filter((s) => !fwRingBySlug.has(s)),
+      ]
+    : framework.dimensions.map((d) => d.slug);
+
+  const liveChips: LiveDimensionChip[] = [];
+  const liveSocial: DoughnutDimension[] = [];
+  const liveEcological: DoughnutDimension[] = [];
+
+  for (const slug of orderedDimSlugs) {
+    const ring = fwRingBySlug.get(slug) ?? 'social';
+    const dimFindings = findingsByDimSlug.get(slug) ?? [];
+    const item = itemBySlug.get(slug);
+    const chipStatus: LiveDimensionChip['status'] =
+      item?.chip === 'done'
+        ? 'complete'
+        : item?.chip === 'running'
+          ? 'running'
+          : item?.chip === 'failed'
+            ? 'failed'
+            : 'pending';
+    const dimId = idBySlug.get(slug);
+    const dataForDim = researchVersionData(
+      null,
+      slug,
+      dimFindings.map((f) => f.payload),
+      false,
+    );
+    const vizLevel = dimFindings.length > 0 ? deriveVizLevel(dataForDim) : null;
+    const first = dataForDim.indicators[0];
+    const wedge: DoughnutDimension = {
+      ring,
+      slug,
+      name: nameOf(slug),
+      viz_level: vizLevel,
+      indicator: first?.name,
+      value:
+        first?.value === null || first?.value === undefined
+          ? undefined
+          : formatIndicatorValue(first.value, first.unit),
+      year: first?.year ?? undefined,
+      source: first?.source || undefined,
+    };
+    if (ring === 'social') liveSocial.push(wedge);
+    else liveEcological.push(wedge);
+
+    liveChips.push({
+      key: slug,
+      name: nameOf(slug),
+      ring,
+      status: chipStatus,
+      findingCount: dimFindings.length,
+      reviewHref: dimId
+        ? `/${tenant}/admin/review?run=${run.id}#review-${dimId}`
+        : `/${tenant}/admin/draft`,
+    });
+  }
+
+  const etaText =
+    phase === 'queued'
+      ? 'Starting shortly'
+      : phase === 'auditing'
+        ? 'Finishing quality audits'
+        : estimate !== null
+          ? `~${formatDuration(estimate)} left`
+          : null;
+
   const statusLine =
     phase === 'queued'
       ? 'Queued — starting shortly'
@@ -126,7 +228,10 @@ export default async function RunDetailPage({
   return (
     <>
       <SiteHeader variant="admin" tenant={{ slug: ctx.tenant.slug, name: ctx.tenant.name }} />
-      <AutoRefresh everyMs={REFRESH_MS} active={runInProgress(phase)} />
+      <AutoRefresh
+        everyMs={awaitingWebhookLaunch ? 2_000 : REFRESH_MS}
+        active={runInProgress(phase) || awaitingWebhookLaunch}
+      />
       <main id="main" className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
         <p className="text-sm">
           <Link className="underline" href={`/${tenant}/admin/research`}>
@@ -140,11 +245,20 @@ export default async function RunDetailPage({
             {run.plan.sessions.length} sessions · {strategy.label} · plugin v{run.plan.plugin_version} · config {run.plan.config_hash}
             {run.appliedAt
               ? ownKey
-                ? " · on your organization's own Anthropic API key"
-                : " · on your plan's research sessions"
+                ? " · on your organization's own API key"
+                : creditsFunded
+                  ? ' · funded by prepaid research balance'
+                  : " · on your plan's research sessions"
               : ''}
           </span>
         </p>
+        {creditsParam === 'success' ? (
+          <p role="status" className="mt-3 rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-900">
+            {awaitingWebhookLaunch
+              ? 'Payment confirmed — queuing your research run right now (refreshing automatically)…'
+              : 'Payment confirmed and research launched. Progress updates automatically below.'}
+          </p>
+        ) : null}
         {run.appliedAt ? (
           <p className="mt-1 text-sm text-[color:var(--color-muted)]">
             {runProvenanceSentence(run, sessions.map((s) => s.id))}
@@ -258,6 +372,22 @@ export default async function RunDetailPage({
             </p>
           ) : null}
         </section>
+
+        {phase !== 'unapplied' || awaitingWebhookLaunch ? (
+          <LiveRunDoughnut
+            tenantSlug={tenant}
+            runId={run.id}
+            portraitName={ctx.tenant.name}
+            phase={phase}
+            social={liveSocial}
+            ecological={liveEcological}
+            labels={doughnutLabels(en)}
+            chips={liveChips}
+            completedCount={progress.finished}
+            totalCount={progress.total}
+            etaText={etaText}
+          />
+        ) : null}
 
         <RunCostSummary
           summary={summarizeRunCosts(run.tokenUsage, { sessions, findings })}

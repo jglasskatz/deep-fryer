@@ -8,6 +8,7 @@ import {
   boundedRecord,
   isResearchStrategy,
   REQUEST_LIMITS,
+  researchModelOptionById,
   type ResearchStrategy,
 } from '@deep-fryer/core';
 import { getAuth, requireTenantRole } from './auth';
@@ -27,6 +28,7 @@ export const planResearchAction = action(async (input: {
   dimensionIds?: string[];
   reviewerNotes?: Record<string, string>;
   strategy?: ResearchStrategy;
+  modelOptionId?: string;
 }) => {
   const { tenant } = await requireTenantRole(input.tenantSlug, 'editor');
   if (input.strategy !== undefined && !isResearchStrategy(input.strategy)) {
@@ -41,6 +43,24 @@ export const planResearchAction = action(async (input: {
     requestedBy: auth.userId,
     strategy: input.strategy,
   });
+  if (input.modelOptionId) {
+    const modelOption = researchModelOptionById(input.modelOptionId);
+    const updatedPlan = {
+      ...run.plan,
+      models: {
+        ...run.plan.models,
+        session_model: modelOption.researchModel,
+        subagent_model: run.plan.models?.subagent_model ?? null,
+        verifier_model: modelOption.verifierModel,
+      },
+    };
+    await userDb((db) =>
+      db
+        .update(researchRuns)
+        .set({ plan: updatedPlan })
+        .where(eq(researchRuns.id, run.id)),
+    );
+  }
   revalidatePath(`/${input.tenantSlug}/admin/research`);
   return { runId: run.id, sessionCount };
 });

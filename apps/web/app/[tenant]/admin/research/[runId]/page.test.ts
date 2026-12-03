@@ -283,4 +283,27 @@ describe('the run page says where its research ran', () => {
     const page = text(await runPage());
     expect(page).toContain('reuses the portrait’s cached region brief instead of running a new phase-0 session');
   });
+
+  it('shows live draft doughnut preview, comeback link, and credits funding note while running', async () => {
+    const base = finishedRun({ execution, tokenUsage: null });
+    state.data = {
+      ...base,
+      run: {
+        ...base.run,
+        status: 'running',
+        funding: 'credits',
+        completedAt: null,
+      },
+      sessions: [
+        { id: 's-reg', kind: 'region_context', dimensionId: null, planSessionIndex: 0, status: 'complete', startedAt: new Date(10_000), completedAt: new Date(20_000) },
+        { id: 's-dim', kind: 'dimension', dimensionId: 'd1', planSessionIndex: 1, status: 'running', startedAt: new Date(20_000), completedAt: null },
+      ],
+    };
+    const page = text(await runPage());
+    expect(page).toContain('funded by prepaid research balance');
+    expect(page).toContain('Research continues in the background');
+    expect(page).toContain(`/santa-cruz/admin/research/${base.run.id}`);
+    expect(page).toContain('Copy link to return');
+    expect(page).toContain('Building portrait live');
+  });
 });

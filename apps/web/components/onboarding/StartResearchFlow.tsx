@@ -1026,9 +1026,9 @@ export function StartResearchFlow({
                     />
                     <span>
                       I agree to the estimated research payment of{' '}
-                      <strong>~{formatEstimateUsd(estimate.estimatedTotalCents)}</strong> (prepaid
-                      funding of <strong>${recommendedTopUpDollars}</strong>; unused funds stay in
-                      my balance and never expire).
+                      <strong>~{formatEstimateUsd(estimate.estimatedTotalCents)}</strong> (one-time
+                      prepaid charge of <strong>${recommendedTopUpDollars}</strong> — no recurring
+                      billing, no automatic extra card charges, and unused funds stay in your balance).
                     </span>
                   </label>
 
