@@ -25,8 +25,9 @@ export function digest(value: unknown): string {
 
 // Keep the benchmark fixed while allowing different retrieval and prompt strategies.
 // Bump the scoring version when the meaning of a pass or a comparison changes.
+export const scoringVersion = 1;
 export function suiteId() {
-  return digest({ scoring: 1, corpus, questions, labels, trials, frames: slices.map(frame) });
+  return digest({ scoring: scoringVersion, corpus, questions, labels, trials, frames: slices.map(frame) });
 }
 
 export function evaluateRun(metadata: RunSpec, responses: Responses) {

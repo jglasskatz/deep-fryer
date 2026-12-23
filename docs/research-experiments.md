@@ -61,14 +61,20 @@ pnpm -s research:experiments check trial-a trial-b
 
 - **compare** reports changes by case and failure type. A single question can appear under both retrieval and answer quality. Do not add those counts. Cost and time deltas are candidate minus baseline and remain null when either observation is unavailable.
 - **diagnose** groups recurring issues by question and dimension over two or more comparable runs. Exact duplicate input bundles count once. This is a debugging queue. Repeated answers to one question do not establish statistical independence.
-- **show** replays a saved run and displays the structured checks, prose, citations and proposed revisions. A valid structured answer can still overstate a local policy effect. Read items in the inspect list and spot-check accepted answers against the underlying documents.
-- **check** exits 0 for no observed regression, 1 for any regression or missing row in either run, and 2 for invalid input, incompatible conditions or drift. It catches new evidence loss, structured failures, invalid citations, reviewer acceptance of a failed answer, missed seeded defects and false challenges. Strength elsewhere cannot cancel a regression. Missing rows stay visible and earn no improvement. Two identical or equally poor runs can pass a relative check. A green result never approves a claim or deploys a strategy.
+- **show** opens a saved run and displays the structured checks, prose, citations and proposed revisions. A valid structured answer can still overstate a local policy effect. Read items in the inspect list and spot-check accepted answers against the underlying documents.
+- **check** exits 0 for no observed regression, 1 for any regression or missing row in either run, and 2 for invalid input, incompatible conditions or scoring drift. It catches new evidence loss, structured failures, invalid citations, reviewer acceptance of a failed answer, missed seeded defects and false challenges. Strength elsewhere cannot cancel a regression. Missing rows stay visible and earn no improvement. Two identical or equally poor runs can pass a relative check. A green result never approves a claim or deploys a strategy.
 
 ## Keep results reproducible
 
-The registry creates one write-once JSON snapshot per run under ignored `output/research-experiments/`. Each binds metadata, packet hashes, raw responses, a digest of the suite including reference labels and framework context, a separate input digest and a checksum. Rerunning the pilot reuses matching files. Names use lowercase letters, digits, hyphens or underscores, with the pilot- prefix reserved. Response files are limited to 256 KiB each.
+The registry creates one write-once JSON snapshot per run under ignored `output/research-experiments/`. New snapshots bind the scoring version, metadata, issued packets and their hashes, raw responses, a digest of the suite including reference labels and framework context, a separate input digest and a checksum. Rerunning the pilot reuses matching files. Names use lowercase letters, digits, hyphens or underscores, with the pilot- prefix reserved. Response files are limited to 256 KiB each.
 
 History lists stored summaries. Replay rejects mismatched checksums, changed suites and changed scoring outcomes. Checksums detect accidental changes and do not prove authorship. Preserve the original checkout and the directory together. A fresh CI checkout needs both snapshots restored or both conditions recorded in that job. When an adjudicated label changes, archive the prior results and repeat both conditions on the new suite. Do not mix evaluation history with production records or commit response files containing private material.
+
+### Compare across revisions
+
+Record the baseline at the revision that generated its packets. Change the prompt or retriever, collect fresh responses and record a second name at the new revision. Keep the suite, scoring rules, isolation mode and reading control fixed. Use the same registry directory, then run `pnpm -s research:experiments check trial-a trial-b`. The same procedure works for `compare`, `diagnose` and `show`.
+
+When the generator produces the same packets, these commands replay and reject scoring differences. When the generator changes, they warn on stderr and use the original scores after checking the snapshot checksum, response digest, scoring version and suite digest. New snapshots also verify response membership against archived packets. Legacy version 1 snapshots retain only packet hashes and use scoring version 1. To reproduce a score, run `show` at the original revision. Bump `scoringVersion` in `experiments.ts` whenever scoring semantics change, then collect both conditions again.
 
 ## Grow a private adversarial holdout
 

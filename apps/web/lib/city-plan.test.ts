@@ -39,6 +39,17 @@ describe('city planning and council packets', () => {
     expect(entries[0]?.caveat).toBe(gap.reason);
   });
 
+  it('merges the cleared indicator with its declared gap, but never with live or duplicate evidence', () => {
+    const g = { ...gap, indicator: 'burden' };
+    const cleared = { ...row, indicatorCleared: true, sourceMismatch: true };
+    const data = planEvidence({ rows: [cleared], gaps: [g] });
+    expect(data).toHaveLength(1);
+    expect(data[0]).toMatchObject({ status: 'gap', name: row.indicator, indicator: 'burden', caveat: g.reason });
+    expect(data[0]?.observation).toBeUndefined();
+    expect(planEvidence({ rows: [row], gaps: [g] })[0]?.status).toBe('ambiguous');
+    expect(planEvidence({ rows: [cleared], gaps: [g, g] })[0]?.status).toBe('ambiguous');
+  });
+
   it('keeps a stable link across renames and prints only selected, staff-safe fields', () => {
     const evidence = planEvidence({ rows: [{ ...row, indicator: 'Renamed burden' }], gaps: [] });
     const byKey = new Map(evidence.map(e => [evidenceKey(e), e]));

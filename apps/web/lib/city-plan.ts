@@ -40,6 +40,7 @@ export function hasGap(e: PlanEvidence): boolean {
 export function planEvidence(progress: Pick<TenantProgress, 'rows' | 'gaps'> | null): PlanEvidence[] {
   if (!progress) return [];
   const unique = new Map<string, PlanEvidence>();
+  const cleared = new Set<string>();
   function add(e: PlanEvidence) {
     const key = evidenceKey(e);
     unique.set(key, unique.has(key) ? {
@@ -49,6 +50,9 @@ export function planEvidence(progress: Pick<TenantProgress, 'rows' | 'gaps'> | n
     } : e);
   }
   for (const r of progress.rows) {
+    if (r.indicatorCleared) {
+      cleared.add(evidenceKey({ dimensionSlug: r.dimensionSlug, indicator: r.indicatorKey || r.indicator }));
+    }
     // The progress engine reads all publications. A newer historical value
     // can have a different source, unit or scope from the current release.
     if (r.sourceMismatch) {
@@ -72,6 +76,18 @@ export function planEvidence(progress: Pick<TenantProgress, 'rows' | 'gaps'> | n
     });
   }
   for (const gap of progress.gaps) {
+    // Flagging a gap deliberately preserves the cleared indicator and its key.
+    // Merge that pair only. A live measurement or multiple gaps still conflict.
+    const key = evidenceKey(gap);
+    const prior = unique.get(key);
+    if (cleared.has(key) && prior?.status === 'no_data') {
+      unique.set(key, {
+        dimension: prior.dimension, dimensionSlug: prior.dimensionSlug, ring: prior.ring,
+        name: prior.name, indicator: prior.indicator, status: 'gap',
+        caveat: gap.reason || 'Data collection needed.',
+      });
+      continue;
+    }
     add({
       dimension: gap.dimensionName, dimensionSlug: gap.dimensionSlug, indicator: gap.indicator,
       name: gap.indicator, status: 'gap', caveat: gap.reason || 'Data collection needed.',

@@ -1,4 +1,4 @@
-import { REVIEW_CAUSES, type ReviewDecision, type ReviewLabelCause } from '@deep-fryer/core';
+import { geographicScaleSchema, REVIEW_CAUSES, type ReviewDecision, type ReviewLabelCause } from '@deep-fryer/core';
 import type { LoadedReviewLabel, ResearchRun } from '@deep-fryer/db';
 
 type Run = Pick<ResearchRun, 'id' | 'tenantId' | 'status' | 'createdAt' | 'plan'>;
@@ -58,8 +58,12 @@ function sample(labels: readonly LoadedReviewLabel[], runId: string | undefined)
   let excluded = noFinding;
   for (const row of latest.values()) {
     const payload = row.findingPayload;
-    if (!row.indicatorSlug || payload?.kind !== 'indicator' || payload.indicator_slug !== row.indicatorSlug
-        || !payload.unit?.trim() || !payload.geographic_scale) {
+    // Schema failures retain raw model output for review. These JSON fields
+    // are not guaranteed to match their TypeScript types in older runs.
+    if (row.findingVerification?.schema_ok === false || !row.indicatorSlug ||
+        payload?.kind !== 'indicator' || payload.indicator_slug !== row.indicatorSlug ||
+        typeof payload.unit !== 'string' || !payload.unit.trim() ||
+        !geographicScaleSchema.safeParse(payload.geographic_scale).success) {
       excluded++;
       continue;
     }

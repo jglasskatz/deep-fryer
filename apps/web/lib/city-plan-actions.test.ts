@@ -8,6 +8,8 @@ import {
 import { unwrap } from './action-result';
 import { saveCityAction } from './city-plan-actions';
 import { cityPlanActions } from './city-plan-data';
+import { planEvidence } from './city-plan';
+import { tenantProgress } from './progress';
 import type { CityActionInput } from './city-plan-types';
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -21,17 +23,6 @@ const draft: CityActionInput = {
   title: 'Verify the local denominator', department: 'Housing team', dueDate: '2028-02-29',
   notes: 'Confidential draft memo', status: 'planned',
 };
-
-it.each([
-  { title: ' ' }, { department: ' ' }, { indicator: '' }, { dueDate: '2027-02-29' },
-  { dueDate: '0000-01-01' }, { dueDate: '2027-03-01T00:00:00Z' }, { notes: 'a'.repeat(2001) },
-  { id: randomUUID() }, { version: 1 }, { id: randomUUID(), version: 0 },
-  { tenantId: randomUUID() }, { status: 'published' },
-])('rejects invalid fields or an incomplete edit before database access (%#)', async (change) => {
-  const result = await saveCityAction({ ...draft, ...change } as CityActionInput);
-  expect(result).toMatchObject({ ok: false });
-  if (!result.ok) expect(result.error).not.toContain('logged');
-});
 
 describe.skipIf(!process.env.DATABASE_URL)('city action register', () => {
   const saved = process.env.AUTH_SECRET;
@@ -91,6 +82,18 @@ describe.skipIf(!process.env.DATABASE_URL)('city action register', () => {
     await db.delete(users).where(inArray(users.id, Object.values(people).filter(Boolean)));
   });
 
+  it.each([
+    { title: ' ' }, { department: ' ' }, { indicator: '' }, { dueDate: '2027-02-29' },
+    { dueDate: '0000-01-01' }, { dueDate: '2027-03-01T00:00:00Z' }, { notes: 'a'.repeat(2001) },
+    { id: randomUUID() }, { version: 1 }, { id: randomUUID(), version: 0 },
+    { tenantId: randomUUID() }, { status: 'published' },
+  ])('rejects invalid fields or an incomplete edit for an editor (%#)', async (change) => {
+    signedIn = people.editor;
+    const result = await saveCityAction({ ...input, ...change } as CityActionInput);
+    expect(result).toMatchObject({ ok: false });
+    if (!result.ok) expect(result.error).not.toContain('logged');
+  });
+
   it('shares saved work with viewers and refuses unauthorised reads and writes', async () => {
     signedIn = people.editor;
     const created = unwrap(await saveCityAction(input));
@@ -143,5 +146,36 @@ describe.skipIf(!process.env.DATABASE_URL)('city action register', () => {
       { userId: people.editor, entity: 'city_action', action: 'update', before: { version: 1 },
         after: { version: 2, status: 'done', dueDate: input.dueDate } },
     ]);
+  });
+
+  it('compares only compatible city measurements and assigns an explicit gap after a prior measurement', async () => {
+    signedIn = people.editor;
+    const db = getDb();
+    const { data } = (await latestVersion(db, housingId))!;
+    const ind = data.indicators[0]!;
+    const series = [
+      { ...ind, value: 12, year: 2020, geographic_scale: 'county' as const },
+      { ...ind, value: 7, year: 2021, geographic_scale: 'city' as const, unit: 'households' },
+      { ...ind, value: 45, year: 2022, geographic_scale: 'city' as const },
+      { ...ind, value: null, year: 2022, geographic_scale: 'city' as const },
+    ];
+    for (const point of series) {
+      const v = await appendDimensionVersion(db, {
+        dimensionId: housingId, status: 'published', origin: 'import', publishedAt: new Date(),
+        data: { ...data, indicators: [point], gaps: point.value === null
+          ? [{ indicator, reason: 'Measure withdrawn', scales_tried: [], searched_at: '2026-01-01' }] : [] },
+      });
+      await db.update(dimensions).set({ publishedVersionId: v.id }).where(eq(dimensions.id, housingId));
+      if (point.value === 45) {
+        const plan = await tenantProgress(local.slug, 'planning');
+        expect(plan?.rows[0]?.series).toEqual([{ value: 45, year: 2022 }]);
+        expect((await tenantProgress(local.slug))?.rows[0]?.series).toHaveLength(3);
+      }
+    }
+    const evidence = planEvidence(await tenantProgress(local.slug, 'planning'));
+    expect(evidence).toHaveLength(1);
+    expect(evidence[0]).toMatchObject({ indicator, name: ind.name, status: 'gap', caveat: 'Measure withdrawn' });
+    expect(evidence[0]?.observation).toBeUndefined();
+    expect(unwrap(await saveCityAction({ ...input, indicator }))).toMatchObject({ indicator, status: 'planned' });
   });
 });

@@ -92,6 +92,20 @@ describe('paired review decisions', () => {
     expect(result.rows.filter(r => r.outcome === 'Unmatched')).toHaveLength(4);
   });
 
+  it('excludes schema failures and raw malformed model fields without breaking other pairs', () => {
+    const malformed = (name: string, data: object) => label('after', name, {
+      findingPayload: { ...label('after', name).findingPayload, ...data } as LoadedReviewLabel['findingPayload'],
+    });
+    const rows = [
+      malformed('raw-unit', { unit: 4 }), malformed('raw-scale', { geographic_scale: { city: true } }),
+      malformed('unknown-scale', { geographic_scale: 'unverified' }),
+      label('after', 'bad-schema', { findingVerification: { ...label('after', 'bad-schema').findingVerification!, schema_ok: false } }),
+    ];
+    const model = compare([...sample, ...rows]);
+    expect(model.excluded).toBe(4);
+    expect(model.rows).toEqual(compare().rows);
+  });
+
   it('withholds results for identical, unlabelled and incomplete samples', () => {
     expect(compare(sample, { baseline: 'before', candidate: 'before' }).rows).toHaveLength(0);
     expect(compare(sample.filter(row => row.runId === 'after')).candidateStats.total).toBe(0);

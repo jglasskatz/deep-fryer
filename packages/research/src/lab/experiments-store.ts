@@ -3,7 +3,11 @@ import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { digest, evaluateRun, runSpec, suiteId, type Responses, type RunSpec } from './experiments.js';
+import { challengePacket } from './challenge.js';
+import { finding, gatherPacket } from './gather.js';
+import { readRows } from './packets.js';
+import { reviewPacket, reviewRow } from './review.js';
+import { digest, evaluateRun, runSpec, scoringVersion, suiteId, type Responses, type RunSpec } from './experiments.js';
 
 const file = z.string().regex(/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.json$/).max(160);
 const manifest = runSpec.extend({ answers: file, seeded: file, challenge: file });
@@ -43,11 +47,33 @@ export interface RunInput { spec: RunSpec; responses: Responses }
 
 function snapshot(name: string, { spec, responses }: RunInput) {
   const report = evaluateRun(spec, responses);
-  const data = { version: 1, name, recordedAt: new Date().toISOString(), report, responses };
+  const issued = {
+    gather: gatherPacket(spec.arm), review: reviewPacket(spec.reviewer),
+    challenge: challengePacket(spec.arm, responses.answers),
+  };
+  const data = { version: 2 as const, scoringVersion, name, recordedAt: new Date().toISOString(), report, responses, issued };
   return { ...data, checksum: digest(data) };
 }
 
-type Snapshot = ReturnType<typeof snapshot>;
+type Current = ReturnType<typeof snapshot>;
+type Snapshot = Current | (Omit<Current, 'version' | 'scoringVersion' | 'issued'> & { version: 1 });
+
+function verify(saved: Snapshot) {
+  const { report, responses } = saved;
+  if (report.suiteId !== suiteId() || (saved.version === 1 ? 1 : saved.scoringVersion) !== scoringVersion) {
+    throw new Error('Suite changed. Replay at the original revision.');
+  }
+  if (digest(responses) !== report.inputId) throw new Error('Damaged response bundle');
+  if (saved.version === 1) return; // Original format stored only the three packet hashes.
+  const { issued } = saved;
+  for (const stage of ['gather', 'review', 'challenge'] as const) {
+    const { packetId, ...payload } = issued[stage];
+    if (digest(payload) !== packetId || report.packets[stage] !== packetId) throw new Error('Damaged packet ' + stage);
+  }
+  readRows(responses.answers, issued.gather, finding);
+  readRows(responses.seeded, issued.review, reviewRow);
+  readRows(responses.challenge, issued.challenge, reviewRow);
+}
 
 function brief({ name, recordedAt, report }: Snapshot) {
   const { spec, suiteId, inputId, mode, summary } = report;
@@ -65,7 +91,7 @@ export class ExperimentStore {
   private load(name: string) {
     const saved = read(this.path(name), inputLimit * 4) as Snapshot;
     const { checksum, ...data } = saved;
-    if (data.version !== 1 || data.name !== name || digest(data) !== checksum) {
+    if ((data.version !== 1 && data.version !== 2) || data.name !== name || digest(data) !== checksum) {
       throw new Error('Damaged or renamed experiment ' + name);
     }
     return saved;
@@ -119,9 +145,26 @@ export class ExperimentStore {
   }
 
   replay(name: string) {
+    return this.inspect(name);
+  }
+
+  // Strict by default. Only a changed packet generator allows a caller to opt
+  // into reading old scores. Never fall back on scoring or validation errors.
+  inspect(name: string, warn?: (message: string) => void) {
     const saved = this.load(name);
-    if (saved.report.suiteId !== suiteId()) throw new Error('Suite changed. Replay at the original revision.');
-    const current = evaluateRun(saved.report.spec, saved.responses);
+    verify(saved);
+    const { packets, spec } = saved.report;
+    // Challenge generation validates the original answers against the gather
+    // packet, so check that packet first and short-circuit on a mismatch.
+    if (packets.gather !== gatherPacket(spec.arm).packetId ||
+        packets.review !== reviewPacket(spec.reviewer).packetId ||
+        packets.challenge !== challengePacket(spec.arm, saved.responses.answers).packetId) {
+      const message = name + ': packet generator changed. Cannot replay at this revision.';
+      if (!warn) throw new Error(message);
+      warn(message + ' Using saved scores from ' + spec.revision + ' (scoring version ' + scoringVersion + ').');
+      return saved;
+    }
+    const current = evaluateRun(spec, saved.responses);
     if (digest(current) !== digest(saved.report)) throw new Error('Scoring drift. Replay at the original revision.');
     return saved;
   }

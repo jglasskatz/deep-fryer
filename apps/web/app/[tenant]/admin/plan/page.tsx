@@ -20,7 +20,7 @@ export default async function PlanPage({ params }: { params: Promise<{ tenant: s
   const { tenant } = await params;
   const ctx = await requireAdminPage(tenant, 'viewer', `/${tenant}/admin/plan`);
   const [progress, actions, sample, features] = await Promise.all([
-    tenantProgress(tenant), cityPlanActions(ctx.tenant.id), portraitSampleData(tenant),
+    tenantProgress(tenant, 'planning'), cityPlanActions(ctx.tenant.id), portraitSampleData(tenant),
     portraitFeaturesById(ctx.tenant.id),
   ]);
   const canEdit = roleAtLeast(ctx.role, 'editor');

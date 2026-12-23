@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { cityActions, postgresError } from '@deep-fryer/db';
 import { action, UserError } from './action-result';
 import { audit } from './audit';
-import { requireTenantRole } from './auth';
+import { requireTenantRole, requireUserId } from './auth';
 import { userDb } from './db';
 import { cityActionFields } from './city-plan-data';
 import {
@@ -32,8 +32,9 @@ const inputSchema = z.strictObject({
 });
 
 export const saveCityAction = action(async (input: CityActionInput): Promise<CityAction> => {
+  await requireUserId();
+  const { tenant } = await requireTenantRole(input.tenantSlug, 'editor');
   const { tenantSlug, dimensionSlug, indicator, id, version, ...fields } = inputSchema.parse(input);
-  const { tenant } = await requireTenantRole(tenantSlug, 'editor');
   if (tenant.archivedAt) throw new UserError('Archived portraits cannot be edited.');
 
   const saved = await userDb(async (db) => {
@@ -71,6 +72,6 @@ export const saveCityAction = action(async (input: CityActionInput): Promise<Cit
     return row;
   });
 
-  revalidatePath(`/${tenant.slug}/admin/plan`);
+  revalidatePath(`/${tenantSlug}/admin/plan`);
   return saved;
 });

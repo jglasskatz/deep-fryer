@@ -30,6 +30,7 @@ export interface ProgressRow extends IndicatorProgress {
   ring: Ring;
   displayOrder: number;
   indicatorKey?: string;
+  indicatorCleared?: boolean;
   /** True when history has a later point than the one with the published source. */
   sourceMismatch?: boolean;
   indicator: string;
@@ -70,7 +71,10 @@ function thresholdRefFor(
   );
 }
 
-export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantProgress | null> => {
+export const tenantProgress = cache(async (
+  tenantSlug: string,
+  mode: 'public' | 'planning' = 'public',
+): Promise<TenantProgress | null> => {
   if (!hasDatabase()) return null;
   return userDb(async (db) => {
     const tenant = await tenantBySlug(db, tenantSlug);
@@ -108,13 +112,21 @@ export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantPr
       defaultProgressConfig;
     const overrides = (configRows.find((r) => r.key === 'threshold_overrides')?.value ?? {}) as Overrides;
 
-    // Observations per (dimension, indicator) across every once-published version.
+    // Preserve the public series contract. For decisions in a council brief,
+    // compare a stable measure only within one unit and geographic scale.
+    // A legacy row without a stable identity stands on its own.
+    function seriesKey(v: (typeof versionRows)[number], ind: DimensionData['indicators'][number]) {
+      if (mode === 'public') return `${v.slug}::${ind.name}`;
+      return ind.key && ind.unit && ind.geographic_scale
+        ? JSON.stringify([v.dimensionId, ind.key, ind.unit, ind.geographic_scale])
+        : JSON.stringify([v.versionId, ind.key, ind.name]);
+    }
     const observed = new Map<string, ObservedPoint[]>();
     const current = versionRows.filter((v) => v.versionId === v.currentVersionId);
     for (const v of versionRows) {
       for (const ind of v.data.indicators) {
         if (typeof ind.value !== 'number' || typeof ind.year !== 'number') continue;
-        const key = `${v.slug}::${ind.name}`;
+        const key = seriesKey(v, ind);
         const list = observed.get(key) ?? [];
         list.push({ year: ind.year, value: ind.value, publishedAt: v.publishedAt! });
         observed.set(key, list);
@@ -128,7 +140,7 @@ export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantPr
         const ref = thresholdRefFor(v.slug, v.canonicalSlug, ind);
         const threshold = ref ? resolveThreshold(ref, overrides) : undefined;
         const progress = indicatorProgress(
-          observed.get(`${v.slug}::${ind.name}`) ?? [],
+          observed.get(seriesKey(v, ind)) ?? [],
           threshold
             ? {
                 target: threshold.target,
@@ -147,9 +159,12 @@ export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantPr
           ring: v.ring,
           displayOrder: v.displayOrder,
           indicator: ind.name,
-          indicatorKey: ind.key ?? undefined,
-          sourceMismatch: !!progress.current &&
-            (progress.current.year !== ind.year || progress.current.value !== ind.value),
+          ...(mode === 'planning' && {
+            indicatorKey: ind.key ?? undefined,
+            indicatorCleared: ind.value === null,
+            sourceMismatch: !!progress.current &&
+              (progress.current.year !== ind.year || progress.current.value !== ind.value),
+          }),
           unit: ind.unit,
           thresholdRef: ref,
           rationale: threshold?.rationale ?? null,

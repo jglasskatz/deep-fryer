@@ -1,12 +1,13 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { challengePacket } from './challenge.js';
-import { compareRuns, diagnoseRuns, evaluateRun } from './experiments.js';
+import { compareRuns, diagnoseRuns, digest, evaluateRun } from './experiments.js';
 import { ExperimentStore, loadManifest, pilotInputs } from './experiments-store.js';
 import { gatherPacket } from './gather.js';
 import { isolate } from './packets.js';
+import * as packets from './packets.js';
 import { reviewPacket } from './review.js';
 
 let dir: string;
@@ -56,6 +57,47 @@ describe('research experiment history', () => {
     const file = join(dir, 'runs/trial.json');
     writeFileSync(file, readFileSync(file, 'utf8').replace('"structuredPasses":12', '"structuredPasses":0'));
     expect(() => store.replay('trial')).toThrow(/Damaged/);
+  });
+
+  it('compares frozen scores after an instruction change but keeps strict replay strict', () => {
+    const store = new ExperimentStore(dir);
+    store.record('before', pilotInputs('keyword'));
+    const original = packets.packet;
+    const generator = vi.spyOn(packets, 'packet').mockImplementation((task, instructions, cases) =>
+      original(task, task === 'gather' ? instructions + '\nCheck for conflicting sources.' : instructions, cases));
+    try {
+      const input = pilotInputs('keyword');
+      input.spec.revision = 'new-prompt';
+      batch(input.responses.answers).packetId = gatherPacket('keyword').packetId;
+      store.record('after', input);
+      expect(() => store.replay('before')).toThrow(/generator changed/);
+      const warn = vi.fn();
+      const before = store.inspect('before', warn);
+      const after = store.inspect('after', warn);
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Using saved scores'));
+      expect(before.report.packets.gather).not.toBe(after.report.packets.gather);
+      expect(compareRuns(before.report, after.report).noRegression).toBe(true);
+      expect(diagnoseRuns([before, after]).distinctInputs).toBe(2);
+    } finally {
+      generator.mockRestore();
+    }
+  });
+
+  it('refuses changed scoring and packet corruption even when a saved report is allowed', () => {
+    const store = new ExperimentStore(dir);
+    store.record('before', pilotInputs('keyword'));
+    const path = join(dir, 'before.json');
+    const { checksum: _, ...data } = JSON.parse(readFileSync(path, 'utf8'));
+    const inspect = () => {
+      writeFileSync(path, JSON.stringify({ ...data, checksum: digest(data) }));
+      store.inspect('before', () => {});
+    };
+    data.report.summary.structuredPasses = 100;
+    expect(inspect).toThrow(/Scoring drift/);
+    data.issued.gather.instructions = 'changed';
+    expect(inspect).toThrow(/Damaged packet/);
+    data.scoringVersion++;
+    expect(inspect).toThrow(/Suite changed/);
   });
 
   it('compares exact cases and never converts unknown totals to zero', () => {

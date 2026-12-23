@@ -4,7 +4,7 @@ Use **Admin → City action plan** to assign follow-up work on published measure
 
 ## Prepare a council discussion
 
-1. Open **Evidence**. Select **Off track or worsening** or **Data gaps**, or search for a measure. Read the observation year, unit, geography, source and target before assigning work. A trend and a shortfall are different questions. A measure can be improving and still fall short.
+1. Open **Evidence**. Select **Off track or worsening** or **Data gaps**, or search for a measure. Read the observation year, unit, geography, source and target before assigning work. The plan compares observations with a matching indicator key, unit and geographic scale. This can leave fewer comparable years than the public history. A trend and a shortfall are different questions. A measure can be improving and still fall short.
 2. Select **Add action**. Name a specific deliverable, a responsible department and a due date. For example, ask Housing to verify the renter denominator against a city table before recommending an intervention. The title, department, deadline and status can appear in a brief. Staff notes are visible to other staff on the portrait.
 3. Return to **Actions** to filter by status or search by department. Editors can revise work or mark it completed. Deadlines before the displayed UTC day are overdue unless the action is complete. When a colleague saves first, reload and reconcile their edit. A retired indicator keeps its action history and displays a warning.
 4. Select **Include in brief** for the items on the agenda. Open **Council brief** to review the current evidence and print or save a PDF. The selection lasts until reload and survives filtering. The print view omits staff notes, unselected records and controls. A sample portrait keeps its synthetic notice. Source URLs print with the references. Review the brief before sharing it.
@@ -14,7 +14,7 @@ Viewers can read the register and prepare a brief. Editors and owners can write.
 
 ## Investigate research failures
 
-Open **Research evaluation** as an editor. Select two finished runs and compare the same indicators. Use the dimension and cause filters to inspect the baseline and candidate decisions. Follow a decision into the review queue to check the source. The comparison uses the most recent decision on a finding. Changed units or scales, ambiguities, gaps and absent findings cannot earn improvements. At the 5,000-label limit the comparison is withheld.
+Open **Research evaluation** as an editor. Select two finished runs and compare the same indicators. Use the dimension and cause filters to inspect the baseline and candidate decisions. Follow a decision into the review queue to check the source. The comparison uses the most recent decision on a finding. Changed units or scales, ambiguities, malformed records, gaps and absent findings cannot earn improvements. At the 5,000-label limit the comparison is withheld.
 
 A correction following a verifier pass merits a closer look. A correct number can still refer to the wrong population or fail to support an inference about a policy. Check for bulk approvals, selection effects and shifts in data year or definition before concluding that a strategy improved. These are operational indicators of staff agreement. Independent human adjudication is still needed to measure accuracy.
 
