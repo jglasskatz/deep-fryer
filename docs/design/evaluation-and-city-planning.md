@@ -4,7 +4,7 @@ repo: deep-fryer
 status: in-progress
 owner: Codex
 created: 2026-12-23
-nodes: ["research-evidence-lab", "web-app", "city-planning", "research-evaluation", "theme", "progress-engine", "policy-analysis", "shared-contract"]
+nodes: ["research-evidence-lab", "web-app", "city-planning", "research-evaluation", "theme", "pages-snapshot", "progress-engine", "policy-analysis", "shared-contract"]
 ticket_prefix: cycle
 ---
 
@@ -18,14 +18,14 @@ ticket_prefix: cycle
 
 ## cycle-01 Save and compare repeatable research evaluations
 <!-- keel:status=building -->
-<!-- keel:ticket={"id":"cycle-01","scopes":["packages/research/src/lab","scripts/research-experiments.ts","scripts/seed-evaluation-demo.mjs","package.json","docs","architecture/data.ts","apps/web","packages/db"]} -->
+<!-- keel:ticket={"id":"cycle-01","scopes":["packages/research/src/lab","scripts/research-experiments.ts","scripts/seed-evaluation-demo.mjs",".github/workflows/ci.yml","package.json","docs","architecture/data.ts","apps/web","packages/db"]} -->
 <!-- keel:who=Codex -->
 
 P0. Extend lab-01 and lab-10 with named runs, persistent replay, comparable baselines and case-level regression checks. Keep failed and omitted answers visible.
 
 **Acceptance check: A01.** A researcher can run the pilot, substitute fresh answers and reviews, reload history and compare like-for-like cases. A deliberately degraded candidate fails a noninteractive check. Experiments never send information to a model provider or mutate tenant data.
 
-**Evidence**. The [registry tests](../../packages/research/src/lab/experiments.test.ts) exercise replay, data integrity, isolation and omissions. Reversing the bundled pair fails on the missing independent NYC study in q11.
+**Evidence**. The [registry tests](../../packages/research/src/lab/experiments.test.ts) exercise replay, data integrity, isolation and omissions. Reversing the bundled pair fails on the missing independent NYC study in q11. CI replays both directions and uses the Node version required by the installed Keel verifier only for the final verification step.
 
 ## cycle-02 Compare real decisions across research runs
 <!-- keel:status=building -->

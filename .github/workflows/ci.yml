@@ -57,6 +57,13 @@ jobs:
         run: pnpm --filter @deep-fryer/db migrate
 
       - run: pnpm typecheck
+      - name: Replay the offline research comparison and catch the seeded regression
+        run: |
+          pnpm -s research:experiments pilot
+          pnpm -s research:experiments check pilot-keyword pilot-scoped
+          code=0
+          pnpm -s research:experiments check pilot-scoped pilot-keyword || code=$?
+          test "$code" -eq 1
       # Unit tests plus Postgres and stripe-mock integration tests.
       - run: pnpm test
       - name: Stripe setup script against stripe-mock
@@ -96,6 +103,12 @@ jobs:
             /tmp/policy-ui-server.log
           if-no-files-found: warn
 
+      # The installed Keel verifier requires Node >=26.13.0. Keep the application
+      # build, test jobs and Corepack on their repository-pinned runtime.
+      - name: Select the Keel verifier runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.13.0'
       # Exit 2 (critical) blocks; exit 1 (warnings) is surfaced for review.
       - name: keel verify (architecture + principles)
         env:
