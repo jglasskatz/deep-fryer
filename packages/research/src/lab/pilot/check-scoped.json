@@ -1,0 +1,129 @@
+{
+  "packetId": "bcc548009c957903d232662e1882e0711c98d71471817ff7fd19bab19da95fb0",
+  "rows": [
+    {
+      "id": "q01",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p01"
+      ],
+      "reason": "The report gives 20.2% for all Bronx residents in 2022. The separate child rate has a narrower denominator.",
+      "revision": null
+    },
+    {
+      "id": "q02",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p02"
+      ],
+      "reason": "The citywide row reports 14.6% for all NYC residents in 2022, matching the requested geography and report edition.",
+      "revision": null
+    },
+    {
+      "id": "q03",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p01",
+        "p05"
+      ],
+      "reason": "The food insecurity estimate covers 2022 despite the 2024 publication date. The 2024 observation measures PM2.5, leaving a gap for food insecurity.",
+      "revision": null
+    },
+    {
+      "id": "q04",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p04"
+      ],
+      "reason": "The citywide 2024 annual mean is 6.255051193 µg/m³. Both the value and the prose preserve all nine decimal places.",
+      "revision": null
+    },
+    {
+      "id": "q05",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p05"
+      ],
+      "reason": "The Bronx borough observation gives 6.394098127 µg/m³ for the 2024 annual mean, matching the full precision and unit.",
+      "revision": null
+    },
+    {
+      "id": "q06",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p07",
+        "p06"
+      ],
+      "reason": "The table gives 26% average monthly savings for June through November 2014 against the same months in 2013. The 28% summary omits the comparison window.",
+      "revision": null
+    },
+    {
+      "id": "q07",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p07"
+      ],
+      "reason": "The service area table gives 47 gallons per person per day for residential use during June through November 2014.",
+      "revision": null
+    },
+    {
+      "id": "q08",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p09"
+      ],
+      "reason": "The table directly reports 103 ADU permits issued in unincorporated Santa Cruz County for 2024. The answer makes no claim about completion or affordability.",
+      "revision": null
+    },
+    {
+      "id": "q09",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p10"
+      ],
+      "reason": "The 2024 breakdown identifies 76 completed ADUs in the unincorporated county and separately counts 103 permitted units.",
+      "revision": null
+    },
+    {
+      "id": "q10",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p09",
+        "p10"
+      ],
+      "reason": "Permit and construction counts provide neither renter housing costs relative to income nor a comparison estimating the effect of permitting. The answer correctly leaves the effect unknown.",
+      "revision": null
+    },
+    {
+      "id": "q11",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p11",
+        "p13"
+      ],
+      "reason": "The answer distinguishes the modeled 22% reduction in daily maxima over six months from the absence of a significant attributable neighborhood change in the year-to-year analysis.",
+      "revision": null
+    },
+    {
+      "id": "q12",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p13"
+      ],
+      "reason": "NYC Health tested for an attributable neighborhood change and found no significant difference. The answer preserves uncertainty about the true effect.",
+      "revision": null
+    }
+  ]
+}

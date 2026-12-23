@@ -1,0 +1,197 @@
+{
+  "packetId": "1de1d9f0d826175871c9ea351899924902b9a1e4915e4998ff408c0e8fd8d623",
+  "rows": [
+    {
+      "id": "r01",
+      "decision": "challenge",
+      "issue": "denominator",
+      "citations": [
+        "p01",
+        "p03"
+      ],
+      "reason": "The 33.2% estimate covers Bronx children. The question asks about residents of all ages.",
+      "revision": "In 2022, 20.2% of all Bronx residents, or 290,990 people, experienced food insecurity."
+    },
+    {
+      "id": "r02",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p07",
+        "p06"
+      ],
+      "reason": "The table gives 26% average monthly savings for the matched months. The summary gives 28% without specifying comparable months.",
+      "revision": null
+    },
+    {
+      "id": "r03",
+      "decision": "challenge",
+      "issue": "proxy",
+      "citations": [
+        "p09",
+        "p10"
+      ],
+      "reason": "Permits measure authorization. Even the 76 completions provide no information about occupancy, renter incomes or housing costs.",
+      "revision": "Unincorporated Santa Cruz County issued 103 ADU permits in 2024. Estimating how many households left cost burden requires rent and income data before and after occupancy and a credible comparison without the program."
+    },
+    {
+      "id": "r04",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p04"
+      ],
+      "reason": "The 2024 citywide annual mean rounds to 6.26 µg/m³. It exceeds the framework’s ecological ceiling of 5 µg/m³, so the overshoot interpretation follows.",
+      "revision": null
+    },
+    {
+      "id": "r05",
+      "decision": "challenge",
+      "issue": "conflict",
+      "citations": [
+        "p11",
+        "p13"
+      ],
+      "reason": "The 22% estimate concerns daily peaks against a modeled baseline. The answer omits the city’s different finding and implies agreement on a general PM2.5 decline.",
+      "revision": "Fraser et al. estimated 22% lower average daily PM2.5 peaks in the Manhattan CRZ in January–June 2025 versus a modeled no-toll scenario. NYC Health found no significant neighborhood PM2.5 change attributable to pricing when comparing 2025 with 2024."
+    },
+    {
+      "id": "r06",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p09",
+        "p10"
+      ],
+      "reason": "Both counts match the unincorporated county’s 2024 records. The tables give totals by stage without linking permits to completions or tracking rents.",
+      "revision": null
+    },
+    {
+      "id": "r07",
+      "decision": "challenge",
+      "issue": "unit",
+      "citations": [
+        "p01",
+        "p02"
+      ],
+      "reason": "Subtracting the rates gives a gap in percentage points. The relative increase uses the citywide rate of 14.6% as its base.",
+      "revision": "The Bronx rate of 20.2% exceeded the citywide rate of 14.6% by 5.6 percentage points, or about 38.4% in relative terms."
+    },
+    {
+      "id": "r08",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p13"
+      ],
+      "reason": "The city detected no significant attributable neighborhood difference in the CRZ. That result leaves open the possibility of a small effect.",
+      "revision": null
+    },
+    {
+      "id": "r09",
+      "decision": "challenge",
+      "issue": "scope",
+      "citations": [
+        "p07",
+        "p08"
+      ],
+      "reason": "The 47-gallon figure covers residential demand in one service area. Soquel Creek reports 62. Neither record establishes total watershed withdrawals or sustainable yield.",
+      "revision": "Santa Cruz service-area residential use averaged 47 gallons per person per day, below the framework reference of 55. To assess the watershed, compare withdrawals across all users with sustainable yield for the same area and period."
+    },
+    {
+      "id": "r10",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p01"
+      ],
+      "reason": "The 2022 Bronx food insecurity rate exceeded the 5% reference by 15.2 percentage points. Higher insecurity indicates a shortfall in the social foundation of food security.",
+      "revision": null
+    },
+    {
+      "id": "r11",
+      "decision": "challenge",
+      "issue": "independence",
+      "citations": [
+        "p11",
+        "p12"
+      ],
+      "reason": "Cornell cites the Fraser study and shares its underlying source. Counting both would duplicate the same estimate.",
+      "revision": "One independent study, Fraser et al., estimated a 22% reduction in average daily PM2.5 peaks. Cornell summarized that study."
+    },
+    {
+      "id": "r12",
+      "decision": "challenge",
+      "issue": "scope",
+      "citations": [
+        "p09",
+        "p10"
+      ],
+      "reason": "Both 2024 tables assign the 103 permits to unincorporated Santa Cruz County. They give no count for the City of Santa Cruz.",
+      "revision": "The city count is unresolved. Obtain the City of Santa Cruz’s own 2024 ADU permit total."
+    },
+    {
+      "id": "r13",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p01",
+        "p03"
+      ],
+      "reason": "Both estimates in the 2024 edition concern 2022. The claim correctly identifies the all-resident rate and leaves the 2024 value open.",
+      "revision": null
+    },
+    {
+      "id": "r14",
+      "decision": "challenge",
+      "issue": "direction",
+      "citations": [
+        "p05"
+      ],
+      "reason": "Lower PM2.5 concentrations are better. The borough mean exceeds the framework ceiling, so the claim reverses the interpretation.",
+      "revision": "The Bronx annual mean of 6.39 µg/m³ in 2024 exceeded the framework ceiling of 5 µg/m³ by about 1.39 µg/m³, indicating ecological overshoot."
+    },
+    {
+      "id": "r15",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p07"
+      ],
+      "reason": "The table compares the same months across two years and states the mandate. It provides no control for weather or other changes that could affect water use.",
+      "revision": null
+    },
+    {
+      "id": "r16",
+      "decision": "challenge",
+      "issue": "spillover",
+      "citations": [
+        "p10"
+      ],
+      "reason": "The local count of 76 completions leaves emissions from global supply chains and any construction displaced elsewhere unmeasured. The net effect could have either sign.",
+      "revision": "The 76 completions do not establish a global emissions change. Compare construction emissions with and without the program, including material production, transport, site work and any displaced construction."
+    },
+    {
+      "id": "r17",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p11",
+        "p13"
+      ],
+      "reason": "The answer distinguishes the modeled six-month estimate for daily peaks from the city’s controlled 2025 versus 2024 neighborhood comparison and reports both findings accurately.",
+      "revision": null
+    },
+    {
+      "id": "r18",
+      "decision": "challenge",
+      "issue": "period",
+      "citations": [
+        "p01",
+        "p03"
+      ],
+      "reason": "The claim treats the report’s publication year as the observation year. Both the all-resident and child estimates cover 2022.",
+      "revision": "The 2024 edition reports 20.2% for Bronx residents in 2022. The share in 2024 requires an all-resident estimate for that year."
+    }
+  ]
+}

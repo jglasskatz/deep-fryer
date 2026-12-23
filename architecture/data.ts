@@ -406,6 +406,25 @@ const data: ArchitectureMap = {
       },
     },
     {
+      id: "research-evidence-lab",
+      label: "Research evidence lab",
+      layer: "research",
+      tech: "Offline TypeScript CLI and Vitest",
+      description: "Fixed-budget retrieval and evidence reading controls for public indicator and policy cases. Compares general and Doughnut-aware challenge prompts, tracks missed errors and false challenges, and sends researcher outputs to an independent reader. Advisory experiments only. No worker, provider, database, approval or publication access.",
+      keyFiles: ["packages/research/src/lab", "scripts/research-lab.ts", "docs/research-lab.md"],
+      keyFunctionality: ["scope and provenance reranking", "packet-bound scoring", "blind review of seeded and researcher answers"],
+      fileCount: 8,
+      linesOfCode: "~700",
+      principles: {
+        upholds: [
+          { id: "gate-is-reproducible", reason: "Source records, packet digests and example responses are frozen and replayable offline" },
+          { id: "provenance-independent-triangulation", reason: "The same study reported twice cannot fill the independent comparison slot" },
+          { id: "verifier-independent-and-grounded", reason: "Reviewers see claims, framework context and source records without transcripts, labels or verdicts" },
+        ],
+        violates: [],
+      },
+    },
+    {
       id: "research-verify-gate",
       label: "research-verify gate",
       layer: "research",
@@ -442,6 +461,7 @@ const data: ArchitectureMap = {
     },
   ],
   connections: [
+    { from: "research-evidence-lab", to: "shared-contract", type: "uses", label: "framework lenses, thresholds and numeric evidence checks" },
     { from: "pages-snapshot", to: "longitudinal-research", type: "uses", label: "checked research explorer and papers" },
     { from: "longitudinal-research", to: "shared-contract", type: "grounds-on", label: "typed statistical evidence contract" },
     { from: "pages-snapshot", to: "shared-contract", type: "grounds-on", label: "indicator identities and score mapping" },
@@ -492,7 +512,7 @@ const data: ArchitectureMap = {
     { id: "public-plane", label: "Public plane", description: "No AI visible unless opted in via ask_portrait; published versions only", nodeIds: ["web-app", "progress-engine", "service-worker", "language-access", "emergency-view", "ask-portrait", "theme", "get-involved", "discussion-moderation", "feature-flags"] },
     { id: "accounts-billing", label: "Accounts & billing", description: "Who may act, and what the organization's plan allows", nodeIds: ["accounts", "billing", "any-city-build"] },
     { id: "review-plane", label: "Review plane", description: "Human gate between research and publication", nodeIds: ["web-app", "research-verify-gate", "policy-analysis", "get-involved", "discussion-moderation"] },
-    { id: "research-plane", label: "Research plane", description: "Backstage research execution", nodeIds: ["research-worker", "dimension-researcher", "verifier-agent", "capture-evidence-tool", "civic-data-connectors", "page-reader"] },
+    { id: "research-plane", label: "Research plane", description: "Backstage research execution", nodeIds: ["research-evidence-lab", "research-worker", "dimension-researcher", "verifier-agent", "capture-evidence-tool", "civic-data-connectors", "page-reader"] },
     { id: "shared-contract-ctx", label: "Shared contract", description: "The product/OSS boundary", nodeIds: ["shared-contract"] },
   ],
 };

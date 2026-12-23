@@ -4,7 +4,7 @@ repo: deep-fryer
 status: draft
 owner: Codex
 created: 2026-12-23
-nodes: ["shared-contract", "research-verify-gate", "policy-analysis", "dimension-researcher"]
+nodes: ["research-evidence-lab", "shared-contract", "research-verify-gate", "policy-analysis", "dimension-researcher"]
 ticket_prefix: lab
 ---
 
@@ -15,6 +15,8 @@ Extend the [strategy measurement protocol](../measurement.md) and SPEC §8 with 
 **Scope.** Use the existing research package and offline test suite. The first experiment is isolated from worker execution, billing, stored findings, approval and publication. The remaining cards describe experiments and proposed product changes. No default strategy, production prompt or public portrait changes here. The existing cfg cards still own configurability and provisioning.
 
 **Decision rule.** Keep the current worker until a candidate improves supported answers on unseen tasks without adding fabricated citations, false causal claims or worse gap detection. Report differences by task, budget and failure type. A better score on this public set only justifies a holdout trial.
+
+**Current work.** [Pilot results and replay guide](../research-lab.md). The two building cards are implemented on the review branch. The remaining eight are planned. Start editorial review (lab-09) in parallel with holdout design (lab-02) and receipt capture (lab-03).
 
 ## Cards
 
@@ -27,13 +29,17 @@ Extend the [strategy measurement protocol](../measurement.md) and SPEC §8 with 
 
 **Acceptance check: A01.** A clean checkout can reproduce both retrieval arms and score external responses without credentials or a database. Tests fail on omitted tasks, unsupported inferences, invented or inaccessible citations, wrong units and lost conflicting evidence. Record sources, observed results and limits.
 
+**Evidence**
+
+- [Researcher runs and review responses](../../packages/research/src/lab/pilot) and [offline regression tests](../../packages/research/src/lab/lab.test.ts). The scope-aware run recovered the missing independent study on q11.
+
 ## lab-02 Establish a private, independently adjudicated comparison set
 <!-- keel:status=planned -->
 <!-- keel:ticket={"id":"lab-02","scopes":["docs/research-lab.md","packages/research/src/lab"]} -->
 
 **P0 · Calibration.** Depends on lab-01. A subject reviewer and a second reviewer independently label an unseen sample stratified by ring, jurisdiction, source format and answerability. Include translated material, weak data availability and spillovers. Store licensed texts and labels outside the public repo and search index. Keep a versioned disagreement log and a public manifest of counts only.
 
-**Acceptance check: A02.** Every task has a dated locator, scope, allowed interpretation and explicit exclusion reason. Report agreement before reconciliation, unresolved cases, contamination checks and label version. Freeze the split before comparing methods.
+**Acceptance check: A02.** Every task has a dated locator, scope, allowed interpretation and explicit exclusion reason. Report agreement before reconciliation, unresolved cases, contamination checks and label version. Freeze the split before comparing methods. Include plausible errors that survived the existing verifier, and use one case per reader session to avoid giving away closely related answers.
 
 ## lab-03 Replay worker searches with a fixed budget and evidence trail
 <!-- keel:status=planned -->
@@ -71,7 +77,7 @@ Extend the [strategy measurement protocol](../measurement.md) and SPEC §8 with 
 <!-- keel:status=planned -->
 <!-- keel:ticket={"id":"lab-07","scopes":["scripts/measure-strategies.ts","packages/research/src/eval-labels.ts","docs/strategy-findings.md"]} -->
 
-**P2 · Decision.** Depends on lab-04, lab-05 and lab-06. Pin provider versions, prices, token caps and verification policy. Pair repeated trials, reverse source ordering, remove one intervention at a time and separate web drift from model variation. Obtain a spending ceiling before running paid trials.
+**P2 · Decision.** Depends on lab-04, lab-05 and lab-06. Pin provider versions, prices, token caps and verification policy. Pair repeated trials, reverse source ordering, remove one intervention at a time and separate web drift from model variation. Cross general and Doughnut review with access to independent search, include a no-review control and count both corrections and new errors introduced in rewrites. Obtain a spending ceiling before running paid trials.
 
 **Acceptance check: A07.** Report paired wins, losses, missing responses, uncertainty clustered by study or place, adverse outcomes, wall time and dollars per supported answer. Document a keep, revise or retire decision per strategy, with a rollback path and a named human decision before defaults change.
 
@@ -99,3 +105,7 @@ Extend the [strategy measurement protocol](../measurement.md) and SPEC §8 with 
 **P0 · Research measurement.** Extends lab-01. Can the evidence be correct while the answer is wrong for this slice? Give a second reader the question, finding, framework context and exhibits, with no transcript, answer key or previous verdict. Compare ordinary source checking and a Doughnut-specific challenge on matched inputs. Include well-bounded claims so indiscriminate rejection loses.
 
 **Acceptance check: A10.** Record challenges caught, valid findings challenged, uncertain or missing decisions, supporting evidence and diagnoses. Exercise geography, denominator, social shortfall versus ecological overshoot, causal attribution, unsupported spillovers and contradictory results. Keep an explicit route to correct or seek evidence. A review is advisory and cannot publish, clear a verifier flag or edit a score.
+
+**Evidence**
+
+- [Seeded review and live answer handoff](../research-lab.md#results-and-limits). Both prompts caught all ten seeded defects without challenging the eight bounded answers. The independent review of the keyword run flagged q11. No strategy change is justified by this sample alone.

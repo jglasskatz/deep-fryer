@@ -7,6 +7,14 @@ two configurations can be compared on a fixed budget before committing to a
 
 Implementation: `packages/research/src/measure.ts`.
 
+## Test a change before running a campaign
+
+Use the [offline evidence lab](research-lab.md) to separate source selection,
+interpretation and adversarial review. Run `pnpm -s research:lab` to compare two
+retrievers on the same public records. These small, labeled cases test known
+failure modes. Retain the live strategy measurements below for actual yield,
+independent verification, coverage and cost.
+
 ## Why per-finding verification is not enough
 
 The existing pipeline runs two gates. `deterministicChecks` validates schema,
