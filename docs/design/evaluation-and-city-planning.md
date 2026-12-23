@@ -18,7 +18,7 @@ ticket_prefix: cycle
 
 ## cycle-01 Save and compare repeatable research evaluations
 <!-- keel:status=building -->
-<!-- keel:ticket={"id":"cycle-01","scopes":["packages/research/src/lab","scripts/research-experiments.ts","scripts/seed-evaluation-demo.mjs",".github/workflows/ci.yml","package.json","docs","architecture/data.ts","apps/web","packages/db"]} -->
+<!-- keel:ticket={"id":"cycle-01","scopes":["packages/research/src/lab","scripts/research-experiments.ts","scripts/seed-evaluation-demo.mjs",".github/workflows/ci.yml","pnpm-lock.yaml","patches/@keel_flow__core@1.0.0.patch","package.json","docs","architecture/data.ts","apps/web","packages/db"]} -->
 <!-- keel:who=Codex -->
 
 P0. Extend lab-01 and lab-10 with named runs, persistent replay, comparable baselines and case-level regression checks. Keep failed and omitted answers visible.
@@ -26,6 +26,8 @@ P0. Extend lab-01 and lab-10 with named runs, persistent replay, comparable base
 **Acceptance check: A01.** A researcher can run the pilot, substitute fresh answers and reviews, reload history and compare like-for-like cases. A deliberately degraded candidate fails a noninteractive check. Experiments never send information to a model provider or mutate tenant data.
 
 **Evidence**. The [registry tests](../../packages/research/src/lab/experiments.test.ts) exercise replay, data integrity, isolation and omissions. Reversing the bundled pair fails on the missing independent NYC study in q11. CI replays both directions and uses the Node version required by the installed Keel verifier only for the final verification step.
+
+The committed evidence archive brings this checkout to about 841 MiB. Keel 1.0.0 stops after 512 MiB even on a clean checkout. A [repository patch](../../patches/@keel_flow__core@1.0.0.patch) raises the streamed total to 1 GiB. It keeps the 20 MiB untracked limit, content and executable mode checks, and before-and-after source verification. Reassess the patch at the next Keel upgrade.
 
 ## cycle-02 Compare real decisions across research runs
 <!-- keel:status=building -->

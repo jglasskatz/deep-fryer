@@ -49,6 +49,7 @@
   },
   "pnpm": {
     "patchedDependencies": {
+      "@keel_flow/core@1.0.0": "patches/@keel_flow__core@1.0.0.patch",
       "@keel_flow/pack-general-se@1.0.0": "patches/@keel_flow__pack-general-se@1.0.0.patch"
     }
   }

@@ -447,8 +447,8 @@ const data: ArchitectureMap = {
       layer: "research",
       tech: "Offline TypeScript CLI and Vitest",
       description: "Fixed-budget retrieval and evidence reading controls for public indicator and policy cases. Compares general and Doughnut-aware challenge prompts, tracks missed errors and false challenges, and sends researcher outputs to an independent reader. Advisory experiments only. No worker, provider, database, approval or publication access.",
-      keyFiles: ["packages/research/src/lab", "scripts/research-lab.ts", "docs/research-lab.md", "scripts/research-experiments.ts", "docs/research-experiments.md"],
-      keyFunctionality: ["scope and provenance reranking", "packet-bound scoring", "blind review of seeded and researcher answers", "versioned snapshots, cross-revision comparisons, regression checks and recurring errors", "private independent review cases"],
+      keyFiles: ["packages/research/src/lab", "scripts/research-lab.ts", "docs/research-lab.md", "scripts/research-experiments.ts", "docs/research-experiments.md", "patches/@keel_flow__core@1.0.0.patch"],
+      keyFunctionality: ["scope and provenance reranking", "packet-bound scoring", "blind review of seeded and researcher answers", "versioned snapshots, cross-revision comparisons, regression checks and recurring errors", "full source verification including tracked PDFs up to a bounded 1 GiB total", "private independent review cases"],
       fileCount: 15,
       linesOfCode: "~1500",
       principles: {
