@@ -6,15 +6,16 @@ import { packet, readRows, references } from './packets.js';
 export const reviewers = ['general', 'doughnut'] as const;
 type Reviewer = typeof reviewers[number];
 
-const issues = ['none', 'scope', 'period', 'denominator', 'unit', 'direction', 'threshold',
+export const issues = ['none', 'scope', 'period', 'denominator', 'unit', 'direction', 'threshold',
   'proxy', 'causality', 'conflict', 'independence', 'spillover', 'uncertain'] as const;
 type Issue = typeof issues[number];
 
-export const reviewRow = z.strictObject({
+export const reviewResponse = z.strictObject({
   id: z.string().max(16),
   decision: z.enum(['keep', 'challenge', 'uncertain']),
   issue: z.enum(issues),
-  citations: references,
+  citations: z.array(z.string().trim().min(1).max(16)).min(1).max(4)
+    .refine(ids => new Set(ids).size === ids.length, 'Repeat citation'),
   reason: z.string().trim().min(1).max(400),
   revision: z.string().trim().min(1).max(400).nullable(),
 }).refine(row => {
@@ -22,6 +23,9 @@ export const reviewRow = z.strictObject({
   if (row.decision === 'uncertain') return row.issue === 'uncertain' && row.revision !== null;
   return !['none', 'uncertain'].includes(row.issue) && row.revision !== null;
 }, 'Decision, issue and revision must agree');
+
+// The bundled suite further restricts references to its fixed corpus.
+export const reviewRow = reviewResponse.safeExtend({ citations: references });
 
 function trial(id: string, slice: Slice, question: string, claim: string, exhibits: PassageId[],
   issues: Issue[], required: (PassageId | PassageId[])[]) {

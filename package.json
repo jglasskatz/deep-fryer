@@ -15,6 +15,7 @@
     "create-tenant": "tsx scripts/create-tenant.ts",
     "import-santa-cruz": "tsx scripts/import-santa-cruz.ts",
     "research:lab": "node --import tsx scripts/research-lab.ts",
+    "research:experiments": "node --import tsx scripts/research-experiments.ts",
     "research-verify": "tsx scripts/research-verify.ts",
     "test": "pnpm -r --if-present test",
     "export:nyc": "tsx scripts/export-nyc.ts",

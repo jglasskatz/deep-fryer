@@ -213,6 +213,16 @@
  */
 @layer utilities {
   @supports not (color: color-mix(in lab, red, red)) {
+    .border-green-600\/35 {
+      @variant dark {
+        border-color: rgb(5 223 114 / 0.35);
+      }
+    }
+    .bg-green-50\/70 {
+      @variant dark {
+        background-color: rgb(10 34 19 / 0.7);
+      }
+    }
     .border-black\/5 {
       @variant dark {
         border-color: rgb(239 238 233 / 0.05);

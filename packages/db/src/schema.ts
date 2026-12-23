@@ -7,6 +7,8 @@ import {
   smallint,
   jsonb,
   timestamp,
+  date,
+  foreignKey,
   real,
   bigserial,
   primaryKey,
@@ -326,6 +328,40 @@ export const dimensionVersions = pgTable(
   (t) => ({
     uniqDimVersion: unique('dimension_versions_dim_version_uniq').on(t.dimensionId, t.versionNum),
   }),
+);
+
+// Private staff work. Completing an action never updates the portrait.
+export const cityActions = pgTable(
+  'city_actions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull(),
+    dimensionSlug: text('dimension_slug').notNull(),
+    indicator: text('indicator').notNull(),
+    title: text('title').notNull(),
+    department: text('department').notNull(),
+    dueDate: date('due_date', { mode: 'string' }).notNull(),
+    status: text('status').$type<'planned' | 'in_progress' | 'done'>().notNull(),
+    notes: text('notes').notNull().default(''),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    foreignKey({
+      name: 'city_actions_dimension_fk',
+      columns: [t.tenantId, t.dimensionSlug],
+      foreignColumns: [dimensions.tenantId, dimensions.slug],
+    }).onDelete('cascade'),
+    index('city_actions_tenant_due_idx').on(t.tenantId, t.dueDate, t.id),
+    check('city_actions_status', sql`${t.status} IN ('planned', 'in_progress', 'done')`),
+    check('city_actions_version', sql`${t.version} >= 1`),
+    check('city_actions_due', sql`${t.dueDate} BETWEEN DATE '0001-01-01' AND DATE '9999-12-31'`),
+    check('city_actions_text', sql`
+      length(btrim(${t.indicator})) > 0 AND length(${t.indicator}) <= 500 AND
+      length(btrim(${t.title})) > 0 AND length(${t.title}) <= 200 AND
+      length(btrim(${t.department})) > 0 AND length(${t.department}) <= 120 AND
+      length(${t.notes}) <= 2000
+    `),
+  ],
 );
 
 // ---- Research plane (SPEC.md §7–8) ----

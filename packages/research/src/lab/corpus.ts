@@ -10,7 +10,7 @@ const housing = 'https://www2.santacruzcountyca.gov/planning/plnmeetings/PLNSupM
 export const slices = ['food', 'air-pollution', 'housing', 'freshwater-withdrawals'] as const;
 export type Slice = typeof slices[number];
 
-export function frame(slice: Slice) {
+export function frame(slice: string) {
   const dimension = framework.dimensions.find(d => d.slug === slice);
   if (!dimension) throw new Error('Missing framework dimension ' + slice);
   return {

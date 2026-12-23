@@ -34,6 +34,10 @@ Six fresh agent contexts each received one batch with no scorer, other agent his
 
 The model sees short records instead of archived pages. The machine checks exact structured answers, permissible evidence and rubric categories. It cannot validate free prose, detect every misleading emphasis or certify a rewrite. Review the text. Keep human adjudication, archived-source verification, and the [campaign measurements](measurement.md) in place.
 
+## Compare the next version
+
+[Save named experiments and test for regressions](research-experiments.md). The staff [research evaluation and city planning guide](city-action-plan.md) explains how an editor can identify mistakes worth turning into a new test.
+
 ## Reproduce and extend
 
 From the repo root with the pinned pnpm and dependencies installed, these commands run locally. The lab never opens URLs, invokes a provider, queues jobs or changes review status.

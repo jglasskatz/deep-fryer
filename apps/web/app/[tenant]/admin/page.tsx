@@ -115,6 +115,14 @@ export default async function TenantAdminPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-bold">Admin</h1>
           <nav aria-label="Admin sections" className="flex flex-wrap gap-2 text-sm">
+            <Link className="rounded border px-3 py-1.5 hover:bg-black/5" href={`/${tenant}/admin/plan`}>
+              City action plan
+            </Link>
+            {roleAtLeast(ctx.role, 'editor') ? (
+              <Link className="rounded border px-3 py-1.5 hover:bg-black/5" href={`/${tenant}/admin/research/evaluation`}>
+                Research evaluation
+              </Link>
+            ) : null}
             <Link className="rounded border px-3 py-1.5 hover:bg-black/5" href={`/${tenant}/admin/review`}>
               Review queue{activeRuns.length ? ` (${activeRuns.length} active)` : ''}
             </Link>

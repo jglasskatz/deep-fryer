@@ -62,7 +62,11 @@ export default async function ResearchPage({
             ← Admin
           </Link>
         </p>
-        <h1 className="mt-2 text-2xl font-bold">Research runs</h1>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">Research runs</h1>
+          <Link className="rounded-md border border-black/15 bg-white px-4 py-2 text-sm font-semibold hover:underline"
+            href={`/${tenant}/admin/research/evaluation`}>Compare review outcomes →</Link>
+        </div>
 
         {activeRun ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm">

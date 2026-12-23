@@ -29,6 +29,9 @@ export interface ProgressRow extends IndicatorProgress {
   dimensionName: string;
   ring: Ring;
   displayOrder: number;
+  indicatorKey?: string;
+  /** True when history has a later point than the one with the published source. */
+  sourceMismatch?: boolean;
   indicator: string;
   unit: string;
   thresholdRef: string | null;
@@ -144,6 +147,9 @@ export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantPr
           ring: v.ring,
           displayOrder: v.displayOrder,
           indicator: ind.name,
+          indicatorKey: ind.key ?? undefined,
+          sourceMismatch: !!progress.current &&
+            (progress.current.year !== ind.year || progress.current.value !== ind.value),
           unit: ind.unit,
           thresholdRef: ref,
           rationale: threshold?.rationale ?? null,
