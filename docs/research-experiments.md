@@ -13,6 +13,8 @@ pnpm -s research:experiments check pilot-keyword pilot-scoped
 
 The pilot saves both reference runs and can be repeated. In the bundled sample only q11 changed. The scoped retriever found the missing NYC Health evaluation, and the answer then distinguished two different pollution outcomes. Both seeded review strategies caught the ten planted defects. The pilot changes retrieval and seeded review together. It demonstrates the workflow. Use one change per trial to estimate what helped.
 
+Scoring version 2 checks the evidence cited by readers who keep a researcher's answer. If you already ran the pilot under scoring version 1, archive the old `output/research-experiments/` directory before running the commands above. The original response files still work. Compare only runs scored under the same version.
+
 ## Run a controlled comparison
 
 1. State a hypothesis before collecting answers. For example, a second search for contrary evidence should reduce unsupported conclusions without increasing challenges to valid answers. Pick a baseline, cost ceiling, fixed model versions, evidence budget and isolation mode.
@@ -63,6 +65,10 @@ pnpm -s research:experiments check trial-a trial-b
 - **diagnose** groups recurring issues by question and dimension over two or more comparable runs. Exact duplicate input bundles count once. This is a debugging queue. Repeated answers to one question do not establish statistical independence.
 - **show** opens a saved run and displays the structured checks, prose, citations and proposed revisions. A valid structured answer can still overstate a local policy effect. Read items in the inspect list and spot-check accepted answers against the underlying documents.
 - **check** exits 0 for no observed regression, 1 for any regression or missing row in either run, and 2 for invalid input, incompatible conditions or scoring drift. It catches new evidence loss, structured failures, invalid citations, reviewer acceptance of a failed answer, missed seeded defects and false challenges. Strength elsewhere cannot cancel a regression. Missing rows stay visible and earn no improvement. Two identical or equally poor runs can pass a relative check. A green result never approves a claim or deploys a strategy.
+
+When reviewing an actual research answer, a reader who chooses **keep** must cite at least one passage from each required evidence group, including the limiting evidence for a gap. Either county table supports the permit count in q08. The synthesis in q11 requires both studies. A reviewer who cites only the first study triggers `q11 keep missing p13` even when the researcher cited both. The report lists omitted groups under `missingKeepEvidence` and counts affected answers once under `keepsMissingEvidence`. Each newly missing group fails the comparison. A challenge can cite a single counterexample. All citations must come from the relevant case.
+
+For seeded reviews, the comparison tracks the diagnosis and its supporting citations separately. Fixing the diagnosis while dropping required evidence still fails the check.
 
 ## Keep results reproducible
 

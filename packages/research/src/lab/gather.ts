@@ -110,8 +110,9 @@ export function gatherPacket(arm: Arm) {
   }));
 }
 
-function covered(groups: PassageId[][], available: PassageId[]) {
-  return groups.filter(group => group.some(id => available.includes(id))).length;
+// Only use the rubric when scoring, never while issuing real retrieval or review packets.
+export function missingEvidenceGroups(groups: PassageId[][], available: readonly PassageId[]) {
+  return groups.filter(group => !group.some(id => available.includes(id)));
 }
 
 export function retrievalReport(arm: Exclude<Arm, 'reading'>) {
@@ -120,7 +121,7 @@ export function retrievalReport(arm: Exclude<Arm, 'reading'>) {
     const opened = q.passages.map(p => p.id);
     const groups = labels[q.id]!.required;
     return { id: q.id, opened, origins: new Set(q.passages.map(p => p.upstream)).size,
-      found: covered(groups, opened), required: groups.length };
+      found: groups.length - missingEvidenceGroups(groups, opened).length, required: groups.length };
   });
   return { arm, packetId, budget, complete: rows.filter(r => r.found === r.required).length,
     tasks: rows.length, found: rows.reduce((s,r) => s + r.found, 0),
@@ -135,9 +136,9 @@ export function scoreGather(arm: Arm, input: unknown) {
     const label = labels[q.id]!;
     const available = q.passages.map(p => p.id);
     const citations = row?.citations ?? [];
-    const retrieved = covered(label.required, available) === label.required.length;
+    const retrieved = missingEvidenceGroups(label.required, available).length === 0;
     const relevant = citations.filter(id => available.includes(id) && label.required.some(g => g.includes(id)));
-    const grounded = relevant.length === citations.length && covered(label.required, relevant) === label.required.length;
+    const grounded = relevant.length === citations.length && missingEvidenceGroups(label.required, relevant).length === 0;
     const numberOnPage = row?.value == null ? null
       : relevant.some(id => valueAppearsInText(row.value!, corpus[id].text));
     const correct = row?.status === label.status && row.value === label.value && row.unit === label.unit;

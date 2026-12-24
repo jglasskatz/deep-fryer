@@ -138,6 +138,24 @@ describe('independent review', () => {
     expect(inspectChallenge('scoped', input, keep).needsAttention).toEqual(['q01']);
   });
 
+  it('requires independent evidence for keeps, including gaps, but accepts alternatives and focused challenges', () => {
+    const input = pilot('response-scoped');
+    const verdict = pilot('check-scoped');
+    verdict.rows[2].citations = ['p05']; // An air measurement cannot establish the food data gap.
+    verdict.rows[7].citations = ['p10']; // Either county table supports the permit count.
+    verdict.rows[10].citations = ['p11']; // The second study is missing.
+    const result = inspectChallenge('scoped', input, verdict);
+    expect(result.needsAttention).toEqual(['q03', 'q11']);
+    expect(result.cases[2]).toMatchObject({ failure: null, invalidCitation: false, missingKeepEvidence: [['p01']] });
+    expect(result.cases[10]).toMatchObject({ failure: null, invalidCitation: false, missingKeepEvidence: [['p13']] });
+    expect(result.cases[7]?.missingKeepEvidence).toEqual([]);
+
+    const challenge = pilot('check-keyword');
+    challenge.rows[10].citations = ['p13'];
+    const keyword = inspectChallenge('keyword', pilot('response-keyword'), challenge);
+    expect(keyword.cases[10]).toMatchObject({ needsAttention: true, missingKeepEvidence: [], invalidCitation: false });
+  });
+
   it('routes bad prose, missing research and reviewer omissions to attention', () => {
     const input = pilot('response-scoped');
     input.rows.pop();

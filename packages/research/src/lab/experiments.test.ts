@@ -129,6 +129,40 @@ describe('research experiment history', () => {
     expect(result.inspect).toContain('q11');
   });
 
+  it('flags each lost evidence group even if every researcher answer still passes', () => {
+    const { spec, responses } = pilotInputs('scoped');
+    const reviews = batch(responses.challenge).rows;
+    reviews[2]!.citations = ['p05'];
+    reviews[10]!.citations = ['p11'];
+    const partial = evaluateRun(spec, responses);
+    expect(partial.summary).toMatchObject({ structuredPasses: 12, keepsMissingEvidence: 2, needsAttention: 2 });
+    expect(compareRuns(run(), partial)).toMatchObject({
+      noRegression: false, regressions: ['q03 keep missing p01', 'q11 keep missing p13'], inspect: ['q03', 'q11'],
+    });
+    reviews[10]!.citations = ['p13'];
+    const swapped = evaluateRun(spec, responses);
+    expect(compareRuns(partial, swapped)).toMatchObject({
+      noRegression: false, regressions: ['q11 keep missing p11'], improvements: ['q11 keep missing p13'],
+    });
+    expect(diagnoseRuns([{ name: 'first', report: partial }, { name: 'next', report: swapped }]).issues[0])
+      .toEqual({ id: 'q03', slice: 'food', problem: 'keep missing p01', runs: ['first', 'next'] });
+  });
+
+  it('detects a loss of seeded citation support when the diagnosis improves', () => {
+    const { spec, responses } = pilotInputs('scoped');
+    const review = batch(responses.seeded).rows[0]!;
+    review.issue = 'scope';
+    const wrong = evaluateRun(spec, responses);
+    Object.assign(review, { issue: 'denominator', citations: ['p01'] });
+    const unsupported = evaluateRun(spec, responses);
+    expect(compareRuns(wrong, unsupported)).toMatchObject({
+      noRegression: false, regressions: ['r01 unsupported diagnosis'], improvements: ['r01 diagnosis failure'],
+    });
+    expect(compareRuns(unsupported, wrong)).toMatchObject({
+      noRegression: false, regressions: ['r01 diagnosis failure'], improvements: ['r01 unsupported diagnosis'],
+    });
+  });
+
   it('cannot improve by omitting a hard question, a critique or a control', () => {
     const { spec, responses } = pilotInputs('keyword');
     batch(responses.answers).rows.splice(10, 1);

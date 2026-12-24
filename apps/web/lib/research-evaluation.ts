@@ -30,12 +30,21 @@ interface Observation {
   decision: ReviewDecision;
   cause: ReviewLabelCause;
   passed: boolean;
+  grouped: boolean;
   unit: string;
   scale: string;
 }
 
 function sample(labels: readonly LoadedReviewLabel[], runId: string | undefined) {
   const latest = new Map<string, LoadedReviewLabel>();
+  // reviewLabelRows fans a single dimensional edit, re-research or
+  // whole-dimension rejection out over findings in one transaction.
+  // Count the original batch *before* supersession and filtering. A
+  // collision at JS millisecond precision conservatively withholds credit.
+  const batches = new Map<string, Set<string>>();
+  const batch = (row: LoadedReviewLabel) => JSON.stringify([
+    row.dimensionId, row.reviewerId, row.createdAt.getTime(), row.decision,
+  ]);
   let noFinding = 0;
   let superseded = 0;
   for (const row of labels) {
@@ -43,6 +52,12 @@ function sample(labels: readonly LoadedReviewLabel[], runId: string | undefined)
     if (!row.findingId) {
       noFinding++;
       continue;
+    }
+    if (row.decision !== 'approve') {
+      const ref = batch(row);
+      const members = batches.get(ref) ?? new Set<string>();
+      members.add(row.findingId);
+      batches.set(ref, members);
     }
     const previous = latest.get(row.findingId);
     if (previous) {
@@ -76,6 +91,7 @@ function sample(labels: readonly LoadedReviewLabel[], runId: string | undefined)
     observations.set(key, {
       dimensionId: row.dimensionId, dimension: row.dimensionSlug, indicator: row.indicatorSlug,
       decision: row.decision, cause: row.cause, passed: row.findingVerification?.content_supported === 'pass',
+      grouped: (batches.get(batch(row))?.size ?? 0) > 1,
       unit: payload.unit, scale: payload.geographic_scale,
     });
   }
@@ -90,6 +106,7 @@ function summarize(items: Observation[]) {
 }
 
 function outcome(before: Observation | null, after: Observation | null) {
+  if (before?.grouped || after?.grouped) return 'Group decision';
   if (!before || !after) return 'Unmatched';
   if (before.scale !== after.scale || before.unit !== after.unit) return 'Scope changed';
   if (before.decision === 'approve') return after.decision === 'approve' ? 'Both approved' : 'New correction';
@@ -118,7 +135,7 @@ export function evaluateRuns(
   const dimensions = [...new Set(entries.map(e => e.dimension))].sort();
   const dimension = dimensions.find(d => d === query.dimension);
   const cause = REVIEW_CAUSES.find(c => c.id === query.cause)?.id;
-  const order = ['New correction', 'Both corrected', 'Now approved', 'Scope changed', 'Unmatched', 'Both approved'];
+  const order = ['New correction', 'Both corrected', 'Now approved', 'Group decision', 'Scope changed', 'Unmatched', 'Both approved'];
   const filtered = entries.filter(e => (!dimension || e.dimension === dimension)
     && (!cause || e.before?.cause === cause || e.after?.cause === cause))
     .sort((a, b) => order.indexOf(a.outcome) - order.indexOf(b.outcome)
@@ -129,7 +146,7 @@ export function evaluateRuns(
     || (query.candidate && selection.candidate?.id !== query.candidate)
     || (query.dimension && !dimension) || (query.cause && !cause));
   const rows = sameRun || truncated || stale ? [] : filtered;
-  const pairs = rows.filter(e => e.outcome !== 'Unmatched' && e.outcome !== 'Scope changed');
+  const pairs = rows.filter(e => e.outcome !== 'Unmatched' && e.outcome !== 'Scope changed' && e.outcome !== 'Group decision');
   const candidate = pairs.map(e => e.after!);
   const baseline = pairs.map(e => e.before!);
   const causes = REVIEW_CAUSES.map(c => ({

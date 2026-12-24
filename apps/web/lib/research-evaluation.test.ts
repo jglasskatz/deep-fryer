@@ -1,4 +1,5 @@
 import React from 'react';
+import { reviewLabelRows } from '@deep-fryer/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LoadedReviewLabel, ResearchRun } from '@deep-fryer/db';
@@ -58,6 +59,23 @@ describe('paired review decisions', () => {
     expect(result.rows.at(-1)?.outcome).toBe('Unmatched');
     expect(JSON.stringify(result)).not.toMatch(/secret-staff|secret-note|private-details/);
     expect(compare(sample, { baseline: 'after', candidate: 'before' })).toMatchObject({ newlyApproved: 2, newlyCorrected: 1 });
+  });
+
+  it.each(['edit', 're_research', 'reject'] as const)('withholds grouped %s decisions even after filtering', decision => {
+    const batch = reviewLabelRows({
+      tenantId: 'city', dimensionId: 'D', reviewerId: 'secret-staff',
+      run: { id: 'before', plan: runs[0]!.plan, execution: null },
+      findingIds: ['before-rent', 'before-cost'], decision, cause: 'wrong_year',
+    });
+    const rows = ['rent', 'cost'].flatMap((slug, i) => [
+      label('before', slug, batch[i]!), label('after', slug),
+    ]);
+    const result = compare(rows, { cause: 'wrong_year' });
+    expect(result.rows.map(r => r.outcome)).toEqual(['Group decision', 'Group decision']);
+    expect(result).toMatchObject({ newlyApproved: 0, newlyCorrected: 0, baselineStats: { total: 0, missed: 0 } });
+    const revised = label('before', 'cost', { findingId: 'before-cost', createdAt: new Date(+date + 100) });
+    expect(compare([...rows, revised]).baselineStats.total).toBe(1);
+    expect(compare([...rows, revised]).newlyApproved).toBe(0);
   });
 
   it('keeps both sides of the pair when filtering by either correction or dimension', () => {
@@ -140,7 +158,7 @@ describe('staff research evaluation page', () => {
 
   it('renders selected causes, counts and review links without disclosing reviewer information', async () => {
     const html = await page({ dimension: 'housing', cause: 'wrong_year' });
-    expect(html).toContain('Verifier false passes');
+    expect(html).toContain('Staff changes after a verifier pass');
     expect(html).toContain('100% (1/1)');
     expect(html).toContain('Wrong year');
     expect(html).toContain('/town/admin/review?run=after#review-D');

@@ -5,7 +5,7 @@ import { safeHref } from './safe-url';
 
 export const evidenceStatuses = {
   off_track: 'Off track', worsening: 'Worsening', gap: 'Data gap', no_data: 'No measurement',
-  no_target: 'No target', baseline_only: 'Baseline only', no_change: 'No change',
+  target_mismatch: 'Check target', no_target: 'No target', baseline_only: 'Baseline only', no_change: 'No change',
   improving: 'Improving', on_track: 'On track', met: 'Target met', ambiguous: 'Check reference',
 } as const;
 export const actionStatuses = { planned: 'Planned', in_progress: 'In progress', done: 'Completed' };
@@ -20,6 +20,8 @@ export interface PlanEvidence extends Reference {
   goal?: string;
   source?: string;
   url?: string;
+  /** Null means an edit cited a separate source that cannot be linked safely. */
+  supportingUrl?: string | null;
   scale?: string;
   caveat?: string;
 }
@@ -65,14 +67,19 @@ export function planEvidence(progress: Pick<TenantProgress, 'rows' | 'gaps'> | n
     }
     const direction = r.direction === 'higher_is_better' ? 'at least ' : r.direction === 'lower_is_better' ? 'at most ' : '';
     const date = r.targetYear ? ' by ' + r.targetYear : '';
+    const url = safeHref(r.sourceUrl);
+    const supporting = r.current && r.supportingSourceUrl?.trim();
     add({
       dimension: r.dimensionName, dimensionSlug: r.dimensionSlug, ring: r.ring,
-      name: r.indicator, indicator: r.indicatorKey || r.indicator, status: r.status,
+      name: r.indicator, indicator: r.indicatorKey || r.indicator,
+      status: r.targetMismatch && r.current ? 'target_mismatch' : r.status,
       observation: r.current ? formatIndicatorValue(r.current.value, r.unit) + ' (' + r.current.year + ')' : undefined,
-      goal: r.target === null ? undefined : r.direction === 'band'
+      goal: r.targetMismatch || r.target === null ? undefined : r.direction === 'band'
         ? 'within the adopted range' + date : direction + formatIndicatorValue(r.target, r.unit) + date,
-      source: r.source || undefined, url: safeHref(r.sourceUrl), scale: r.geographicScale || undefined,
-      caveat: r.status === 'no_data' ? 'No dated measurement is available.' : undefined,
+      source: r.source || undefined, url, scale: r.geographicScale || undefined,
+      supportingUrl: supporting && supporting !== url ? safeHref(supporting) ?? null : undefined,
+      caveat: r.status === 'no_data' ? 'No dated measurement is available.'
+        : r.targetMismatch ? 'Target comparison withheld. Confirm that the measurement and target use the same indicator and unit.' : undefined,
     });
   }
   for (const gap of progress.gaps) {

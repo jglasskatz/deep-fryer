@@ -1,5 +1,5 @@
 import { exhibit, frame, type PassageId } from './corpus.js';
-import { type Arm, finding, gatherPacket, retrieve, scoreGather } from './gather.js';
+import { type Arm, finding, gatherPacket, labels, missingEvidenceGroups, retrieve, scoreGather } from './gather.js';
 import { packet, readRows } from './packets.js';
 import { reviewInstructions, reviewRow } from './review.js';
 
@@ -32,9 +32,13 @@ export function inspectChallenge(arm: Arm, research: unknown, review: unknown) {
     const row = rows.get(c.id);
     const invalidCitation = !c.claim.citations.every(id => c.researcherPassageIds.includes(id))
       || !!row && !row.citations.every(id => c.passages.some(p => p.id === id));
+    // A keep must independently support the full answer. A challenge can
+    // legitimately cite just the counterexample that refutes the claim.
+    const missingKeepEvidence = row?.decision === 'keep'
+      ? missingEvidenceGroups(labels[c.id]!.required, row.citations) : [];
     const failure = checks.find(check => check.id === c.id)!.failure;
-    return { id: c.id, invalidCitation, failure,
-      needsAttention: failure !== null || invalidCitation || row?.decision !== 'keep',
+    return { id: c.id, invalidCitation, missingKeepEvidence, failure,
+      needsAttention: failure !== null || invalidCitation || missingKeepEvidence.length > 0 || row?.decision !== 'keep',
       claim: c.claim, review: row ?? null };
   });
   const missingResearch = checks.filter(c => c.failure === 'missing').map(c => c.id);

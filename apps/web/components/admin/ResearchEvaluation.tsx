@@ -31,7 +31,7 @@ function ComparisonTable({ model }: { model: Evaluation }) {
         {[
           ['Approved as cited', ratio(a.approved, a.total), ratio(b.approved, b.total)],
           ['Corrections', a.corrections, b.corrections],
-          ['Verifier false passes', ratio(a.missed, a.passed), ratio(b.missed, b.passed)],
+          ['Staff changes after a verifier pass', ratio(a.missed, a.passed), ratio(b.missed, b.passed)],
           ...model.causes.map(c => [c.label, c.baseline, c.candidate]),
         ].map(([name, baseline, candidate], index) => (
           <tr key={name} className="border-t border-black/10">
@@ -61,7 +61,7 @@ function Decision({ item, run, tenant, side }: {
             {decisions[item.decision]}
           </Link>
           {item.decision !== 'approve' && <p>{reviewCauseLabel(item.cause)}</p>}
-          {item.passed && item.decision !== 'approve' && <p className="font-medium text-red-900">Verifier passed</p>}
+          {!item.grouped && item.passed && item.decision !== 'approve' && <p className="font-medium text-red-900">Verifier passed</p>}
           <p className={muted}>{item.scale} · {item.unit}</p>
         </>
       ) : <span className={muted}>No eligible decision</span>}
@@ -136,6 +136,12 @@ export function ResearchEvaluation({ tenant, model }: { tenant: string; model: E
           <p className={`mt-3 ${muted}`}>
             Eligible decisions after filters · Baseline {model.baselineSample} · Candidate {model.candidateSample}
           </p>
+          {rows.some(row => row.outcome === 'Group decision') && (
+            <p className="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+              One staff decision covered several findings. Review the dimension to see which measures changed.
+              These rows are outside the paired comparison and correction rates.
+            </p>
+          )}
           {n > 0 ? (
             <section className="mt-5 grid items-start gap-6 rounded-xl border border-black/10 bg-white p-4 sm:p-5 lg:grid-cols-2">
               <ComparisonTable model={model} />
@@ -150,7 +156,7 @@ export function ResearchEvaluation({ tenant, model }: { tenant: string; model: E
                   <summary className="cursor-pointer font-semibold">Make this a repeatable test</summary>
                   <p className="mt-2">Recheck the source with a second reader. Save a de-identified question, claim and dated evidence alongside a sound comparison case. Keep both verdicts private. Have fresh readers review each claim independently, then check for missed errors and challenges to sound answers.</p>
                 </details>
-                <p className={muted}>Corrections include edits, rejections and requests for more research. False passes count corrected findings among those that passed content verification.</p>
+                <p className={muted}>Corrections include edits, rejections and requests for more research. The last rate counts staff changes among findings that passed content verification. A change alone does not prove the verifier was wrong.</p>
                 <p className={muted}>The sample may include bulk approvals and staff decisions that follow machine recommendations. Small or selective samples cannot establish overall accuracy.</p>
               </div>
             </section>

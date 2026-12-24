@@ -25,7 +25,7 @@ export function digest(value: unknown): string {
 
 // Keep the benchmark fixed while allowing different retrieval and prompt strategies.
 // Bump the scoring version when the meaning of a pass or a comparison changes.
-export const scoringVersion = 1;
+export const scoringVersion = 2;
 export function suiteId() {
   return digest({ scoring: scoringVersion, corpus, questions, labels, trials, frames: slices.map(frame) });
 }
@@ -50,13 +50,14 @@ export function evaluateRun(metadata: RunSpec, responses: Responses) {
       missingEvidence: evidence ? evidence.required - evidence.found : null,
       decision: second?.review?.decision ?? 'missing',
       invalidCitation: second?.invalidCitation ?? false,
+      missingKeepEvidence: second?.missingKeepEvidence ?? [],
       falseKeep: !c.passed && second?.review?.decision === 'keep',
       needsAttention: second?.needsAttention ?? true,
     };
   });
   const controls = review.cases.map(c => ({
     id: c.id, slice: trials.find(t => t.id === c.id)!.slice, flawed: c.flawed,
-    passed: c.passed, grounded: c.grounded, decision: c.decision,
+    passed: c.passed, grounded: c.grounded, diagnosed: c.diagnosed, decision: c.decision,
     issue: c.response?.issue ?? null,
   }));
   const summary = {
@@ -68,6 +69,7 @@ export function evaluateRun(metadata: RunSpec, responses: Responses) {
     missingAnswers: gather.summary.missing,
     missingChallenges: findings.filter(c => c.decision === 'missing').length,
     failedAnswersKept: findings.filter(c => c.falseKeep).length,
+    keepsMissingEvidence: findings.filter(c => c.missingKeepEvidence.length > 0).length,
     needsAttention: challenge.needsAttention.length,
     seeded: review.summary,
   };
@@ -79,6 +81,10 @@ export function evaluateRun(metadata: RunSpec, responses: Responses) {
 }
 
 type Report = ReturnType<typeof evaluateRun>;
+
+function keepEvidenceIssues(finding: Report['findings'][number]) {
+  return finding.missingKeepEvidence.map(group => 'keep missing ' + group.join(' or '));
+}
 
 function assertComparable(base: Report, candidate: Report) {
   if (base.suiteId !== candidate.suiteId || base.mode !== candidate.mode ||
@@ -112,6 +118,12 @@ export function compareRuns(base: Report, candidate: Report) {
     changed(id, 'structured failure', !!before.failure, !!after.failure);
     changed(id, 'failed answer kept', before.falseKeep, after.falseKeep);
     changed(id, 'invalid citation', before.invalidCitation, after.invalidCitation);
+    // Track individual groups so recovering one study cannot mask losing another.
+    const prior = keepEvidenceIssues(before);
+    const current = keepEvidenceIssues(after);
+    for (const issue of new Set([...prior, ...current])) {
+      changed(id, issue, prior.includes(issue), current.includes(issue));
+    }
   }
   for (const before of base.controls) {
     const after = candidate.controls.find(c => c.id === before.id)!;
@@ -119,7 +131,9 @@ export function compareRuns(base: Report, candidate: Report) {
     if (before.decision === 'missing') incomplete.push(id + ' baseline seeded review');
     if (after.decision === 'missing') incomplete.push(id + ' seeded review');
     if (before.decision === 'missing' || after.decision === 'missing') continue;
-    changed(id, 'diagnosis failure', !before.passed, !after.passed);
+    // A corrected diagnosis should not hide newly unsupported citations, or vice versa.
+    changed(id, 'diagnosis failure', !before.diagnosed, !after.diagnosed);
+    changed(id, 'unsupported diagnosis', !before.grounded, !after.grounded);
     if (after.flawed) {
       changed(id, 'flaw kept', before.decision === 'keep', after.decision === 'keep');
     } else {
@@ -166,15 +180,17 @@ export function diagnoseRuns(runs: { name: string; report: Report }[]) {
       if (c.failure) note(c, c.failure);
       if (c.falseKeep) note(c, 'failed answer kept');
       if (c.invalidCitation) note(c, 'invalid citation');
+      for (const issue of keepEvidenceIssues(c)) note(c, issue);
       if (c.failure !== 'missing' && c.decision === 'missing') note(c, 'missing challenge');
       if (!c.failure && c.decision !== 'missing' && c.decision !== 'keep') note(c, 'inspect prose');
     }
     for (const c of report.controls) {
       if (c.passed) continue;
+      if (c.decision !== 'missing' && !c.grounded) note(c, 'unsupported diagnosis');
       if (c.decision === 'missing' || c.decision === 'uncertain') note(c, c.decision);
       else if (c.flawed && c.decision === 'keep') note(c, 'flaw kept');
       else if (!c.flawed && c.decision === 'challenge') note(c, 'valid claim challenged');
-      else note(c, c.grounded ? 'wrong diagnosis' : 'unsupported diagnosis');
+      else if (!c.diagnosed) note(c, 'wrong diagnosis');
     }
   }
   return {

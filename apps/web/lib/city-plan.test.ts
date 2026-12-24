@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import React, { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { CityPlan } from '@/components/admin/CityPlan';
 import { councilItems, evidenceKey, hasGap, needsAttention, overdue, planEvidence } from './city-plan';
 import type { CityAction } from './city-plan-types';
 import type { ProgressRow } from './progress';
+
+vi.stubGlobal('React', React);
+vi.mock('./city-plan-actions', () => ({ saveCityAction: vi.fn() }));
 
 const row: ProgressRow = {
   indicatorKey: 'burden', indicator: 'Cost burden', dimensionSlug: 'housing', dimensionName: 'Housing',
@@ -37,6 +43,44 @@ describe('city planning and council packets', () => {
     expect(entries.map(e => e.status)).toEqual(['gap', 'no_data', 'ambiguous']);
     expect(entries.every(e => hasGap(e) && !needsAttention(e) && !e.observation && !e.url)).toBe(true);
     expect(entries[0]?.caveat).toBe(gap.reason);
+  });
+
+  it('keeps the edit citation distinct in a brief and never forwards unsafe or stale links', () => {
+    const citation = 'https://city.example/correction';
+    const brief = (supportingSourceUrl: string, sourceMismatch = false) => {
+      const evidence = planEvidence({ rows: [{ ...row, supportingSourceUrl, sourceMismatch }], gaps: [] });
+      return councilItems([item], new Set([item.id]), new Map(evidence.map(e => [evidenceKey(e), e])))[0]?.evidence;
+    };
+    expect(brief(citation)).toMatchObject({ url: row.sourceUrl, supportingUrl: citation });
+    expect(brief(row.sourceUrl!)?.supportingUrl).toBeUndefined();
+    expect(brief(citation, true)?.supportingUrl).toBeUndefined();
+    const unsafe = brief('javascript:alert(1)');
+    expect(unsafe?.supportingUrl).toBeNull();
+    expect(JSON.stringify(unsafe)).not.toContain('javascript:');
+  });
+
+  it('withholds an incompatible goal without hiding the observation or reporting it as a data gap', () => {
+    const [entry] = planEvidence({ rows: [{ ...row, targetMismatch: true }], gaps: [] });
+    expect(entry).toMatchObject({ status: 'target_mismatch', observation: '32.15% of renters (2023)' });
+    expect(entry?.goal).toBeUndefined();
+    expect(entry?.caveat).toContain('unit');
+    expect(needsAttention(entry!)).toBe(false);
+    expect(hasGap(entry!)).toBe(false);
+  });
+
+  it('renders both citations and the target warning on the shared evidence card', () => {
+    const supportingSourceUrl = 'https://city.example/correction';
+    const evidence = planEvidence({ rows: [{ ...row, targetMismatch: true, supportingSourceUrl }], gaps: [] });
+    const html = renderToStaticMarkup(createElement(CityPlan, {
+      tenant: 'harbour', name: 'Harbour', today: '2026-06-01', actions: [], evidence,
+      sample: false, canEdit: false, showPolicy: false,
+    }));
+    expect(html).toContain(`href="${supportingSourceUrl}"`);
+    expect(html).toContain('Source for edited value');
+    expect(html).toContain(`href="${row.sourceUrl}"`);
+    expect(html).toContain('Original source');
+    expect(html).toContain('Check target');
+    expect(html).not.toContain('at most 30%');
   });
 
   it('merges the cleared indicator with its declared gap, but never with live or duplicate evidence', () => {

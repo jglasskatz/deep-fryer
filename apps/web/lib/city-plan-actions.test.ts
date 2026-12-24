@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   appendDimensionVersion, auditLog, dimensions, getDb, latestVersion, organizations,
-  provisionTenant, tenantMembers, tenants, users, type Tenant,
+  provisionTenant, tenantConfig, tenantMembers, tenants, users, type Tenant,
 } from '@deep-fryer/db';
 import { unwrap } from './action-result';
 import { saveCityAction } from './city-plan-actions';
@@ -153,9 +153,13 @@ describe.skipIf(!process.env.DATABASE_URL)('city action register', () => {
     const db = getDb();
     const { data } = (await latestVersion(db, housingId))!;
     const ind = data.indicators[0]!;
+    await db.update(tenantConfig).set({
+      value: { 'housing.cost-burdened-renters': { target: 50, rationale: 'Adopted local percentage' } },
+    }).where(and(eq(tenantConfig.tenantId, local.id), eq(tenantConfig.key, 'threshold_overrides')));
     const series = [
       { ...ind, value: 12, year: 2020, geographic_scale: 'county' as const },
-      { ...ind, value: 7, year: 2021, geographic_scale: 'city' as const, unit: 'households' },
+      { ...ind, value: 7, year: 2021, geographic_scale: 'city' as const, unit: 'households',
+        source_url: 'https://city.example/survey', supporting_source_url: 'https://city.example/correction' },
       { ...ind, value: 45, year: 2022, geographic_scale: 'city' as const },
       { ...ind, value: null, year: 2022, geographic_scale: 'city' as const },
     ];
@@ -166,9 +170,22 @@ describe.skipIf(!process.env.DATABASE_URL)('city action register', () => {
           ? [{ indicator, reason: 'Measure withdrawn', scales_tried: [], searched_at: '2026-01-01' }] : [] },
       });
       await db.update(dimensions).set({ publishedVersionId: v.id }).where(eq(dimensions.id, housingId));
+      if (point.value === 7) {
+        const plan = await tenantProgress(local.slug, 'planning');
+        expect(plan?.rows[0]).toMatchObject({ status: 'no_target', target: null, targetMismatch: true });
+        const [item] = planEvidence(plan);
+        expect(item).toMatchObject({ status: 'target_mismatch', observation: '7 households (2021)',
+          url: point.source_url, supportingUrl: point.supporting_source_url });
+        expect(item?.goal).toBeUndefined();
+        expect(item?.caveat).toContain('unit');
+        const published = (await tenantProgress(local.slug))?.rows[0];
+        expect(published).toMatchObject({ target: 50, status: 'met' });
+        expect(published).not.toHaveProperty('supportingSourceUrl');
+      }
       if (point.value === 45) {
         const plan = await tenantProgress(local.slug, 'planning');
         expect(plan?.rows[0]?.series).toEqual([{ value: 45, year: 2022 }]);
+        expect(plan?.rows[0]).toMatchObject({ target: 50, status: 'met', targetMismatch: false });
         expect((await tenantProgress(local.slug))?.rows[0]?.series).toHaveLength(3);
       }
     }

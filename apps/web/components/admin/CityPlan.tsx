@@ -44,11 +44,23 @@ function Evidence({ item, reference }: { item?: PlanEvidence; reference: string 
       {item.observation && <p><strong>{item.observation}</strong>{item.scale && ' · ' + item.scale}</p>}
       {item.goal && <p>Target {item.goal}</p>}
       {item.caveat && <p>{item.caveat}</p>}
-      {item.url
-        ? <a className={styles.source} href={item.url} target="_blank" rel="noopener noreferrer">
-            {item.source || 'View source'} <span aria-hidden>↗</span>
-          </a>
-        : item.source || (item.observation ? <p>Source unavailable</p> : null)}
+      {item.supportingUrl !== undefined && (
+        <p>{item.supportingUrl
+          ? <a className={styles.source} href={item.supportingUrl} target="_blank" rel="noopener noreferrer">
+              Source for edited value <span aria-hidden>↗</span>
+            </a>
+          : 'Source for edited value unavailable'}</p>
+      )}
+      {(item.url || item.source) ? (
+        <p>
+          {item.supportingUrl !== undefined && 'Original source · '}
+          {item.url
+            ? <a className={styles.source} href={item.url} target="_blank" rel="noopener noreferrer">
+                {item.source || 'View source'} <span aria-hidden>↗</span>
+              </a>
+            : item.source}
+        </p>
+      ) : item.observation && item.supportingUrl === undefined ? <p>Source unavailable</p> : null}
     </div>
   );
 }
