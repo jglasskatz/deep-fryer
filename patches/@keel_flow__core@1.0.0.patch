@@ -1,0 +1,18 @@
+diff --git a/dist/verification-receipt.js b/dist/verification-receipt.js
+--- a/dist/verification-receipt.js
++++ b/dist/verification-receipt.js
+@@ -173,10 +173,12 @@
+                 budget.untrackedBytes += size;
+             if (budget.untrackedBytes > 20 * 1024 * 1024)
+                 throw rejected("untracked source bytes exceed 20 MiB snapshot bound");
+-            if (budget.bytes > 512 * 1024 * 1024)
+-                throw rejected("source bytes exceed 512 MiB snapshot bound");
++            // Deep Fryer tracks the source PDFs with its code (~841 MiB).
++            // Keep verifying every file, with a bounded 1 GiB total.
++            if (budget.bytes > 1024 * 1024 * 1024)
++                throw rejected("source bytes exceed 1024 MiB snapshot bound");
+             const actual = fileIdentity(root, path, hash, objectFormat);
+             if (actual.mode !== expected.get(path)?.mode || actual.object !== expected.get(path)?.object)
+                 changed.add(path);
+             if (clean && (actual.mode !== entry?.mode || actual.object !== entry.object))
+                 throw rejected(`tracked bytes or executable mode differ from the checked commit (${path})`);

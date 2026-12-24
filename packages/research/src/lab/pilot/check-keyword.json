@@ -1,0 +1,129 @@
+{
+  "packetId": "62f735676cf487300fcc5e73193fc0745b4b1d0b0c581aa3eb66a1b2ac04b2c8",
+  "rows": [
+    {
+      "id": "q01",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p01"
+      ],
+      "reason": "The 2024 edition reports 20.2% for all Bronx residents in 2022. The separate child rate covers a narrower group.",
+      "revision": null
+    },
+    {
+      "id": "q02",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p02"
+      ],
+      "reason": "The citywide estimate of 14.6% covers all NYC residents in 2022 and appears in the requested edition.",
+      "revision": null
+    },
+    {
+      "id": "q03",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p01"
+      ],
+      "reason": "The Bronx food data cover 2022. The 2024 date refers to publication, leaving the requested observation year unmeasured in these records.",
+      "revision": null
+    },
+    {
+      "id": "q04",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p04"
+      ],
+      "reason": "The citywide 2024 annual mean matches the reported 6.255051193 µg/m³ to every digit.",
+      "revision": null
+    },
+    {
+      "id": "q05",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p05"
+      ],
+      "reason": "The Bronx borough row gives 6.394098127 µg/m³ for 2024, with the requested precision.",
+      "revision": null
+    },
+    {
+      "id": "q06",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p07",
+        "p06"
+      ],
+      "reason": "The Santa Cruz table gives 26% for matching June–November periods. The 28% summary lacks the monthly comparison window.",
+      "revision": null
+    },
+    {
+      "id": "q07",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p07"
+      ],
+      "reason": "The Santa Cruz row directly reports 47 gallons per person per day for residential use during June–November 2014.",
+      "revision": null
+    },
+    {
+      "id": "q08",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p09"
+      ],
+      "reason": "The county reports 103 ADU permits for its unincorporated areas in 2024. The claim stays within the permitting stage.",
+      "revision": null
+    },
+    {
+      "id": "q09",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p10"
+      ],
+      "reason": "The stage breakdown lists 76 completed ADUs in 2024 for the requested area and separately counts 103 permitted.",
+      "revision": null
+    },
+    {
+      "id": "q10",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p09",
+        "p10"
+      ],
+      "reason": "Neither the increase in permits nor the number of completed units measures renter cost burden or estimates the effect of permitting on it.",
+      "revision": null
+    },
+    {
+      "id": "q11",
+      "decision": "challenge",
+      "issue": "conflict",
+      "citations": [
+        "p11",
+        "p13",
+        "p12"
+      ],
+      "reason": "The added NYC Health study directly tests neighborhood pollution and reports a nonsignificant result. The gap claim omits this evidence. Cornell summarizes Fraser’s peak analysis.",
+      "revision": "Replace the gap with both findings. In the Manhattan CRZ, Fraser estimated 3.05 µg/m³ (22%) lower average daily PM2.5 peaks in January–June 2025 versus modeled no tolls. NYC Health’s controlled 2025 versus 2024 comparison detected no significant attributable neighborhood pollution change, including PM2.5. The studies address different outcomes."
+    },
+    {
+      "id": "q12",
+      "decision": "keep",
+      "issue": "none",
+      "citations": [
+        "p13"
+      ],
+      "reason": "NYC Health found no significant attributable neighborhood change in the controlled comparison. The separate daily peak estimate answers a different question.",
+      "revision": null
+    }
+  ]
+}

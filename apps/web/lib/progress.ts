@@ -29,6 +29,13 @@ export interface ProgressRow extends IndicatorProgress {
   dimensionName: string;
   ring: Ring;
   displayOrder: number;
+  indicatorKey?: string;
+  indicatorCleared?: boolean;
+  /** True when history has a later point than the one with the published source. */
+  sourceMismatch?: boolean;
+  /** Planning can only score a target tied to this measure and unit. */
+  targetMismatch?: boolean;
+  supportingSourceUrl?: string;
   indicator: string;
   unit: string;
   thresholdRef: string | null;
@@ -54,20 +61,10 @@ export interface TenantProgress {
 
 type Overrides = TenantConfigMap['threshold_overrides'];
 
-function thresholdRefFor(
-  dimensionSlug: string,
-  canonicalSlug: string | null,
-  ind: DimensionData['indicators'][number],
-): string | null {
-  return (
-    ind.scoring?.threshold_ref ??
-    frameworkDimension(dimensionSlug, canonicalSlug)?.indicators.find((fi) => fi.name === ind.name)
-      ?.threshold_ref ??
-    null
-  );
-}
-
-export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantProgress | null> => {
+export const tenantProgress = cache(async (
+  tenantSlug: string,
+  mode: 'public' | 'planning' = 'public',
+): Promise<TenantProgress | null> => {
   if (!hasDatabase()) return null;
   return userDb(async (db) => {
     const tenant = await tenantBySlug(db, tenantSlug);
@@ -105,13 +102,21 @@ export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantPr
       defaultProgressConfig;
     const overrides = (configRows.find((r) => r.key === 'threshold_overrides')?.value ?? {}) as Overrides;
 
-    // Observations per (dimension, indicator) across every once-published version.
+    // Preserve the public series contract. For decisions in a council brief,
+    // compare a stable measure only within one unit and geographic scale.
+    // A legacy row without a stable identity stands on its own.
+    function seriesKey(v: (typeof versionRows)[number], ind: DimensionData['indicators'][number]) {
+      if (mode === 'public') return `${v.slug}::${ind.name}`;
+      return ind.key && ind.unit && ind.geographic_scale
+        ? JSON.stringify([v.dimensionId, ind.key, ind.unit, ind.geographic_scale])
+        : JSON.stringify([v.versionId, ind.key, ind.name]);
+    }
     const observed = new Map<string, ObservedPoint[]>();
     const current = versionRows.filter((v) => v.versionId === v.currentVersionId);
     for (const v of versionRows) {
       for (const ind of v.data.indicators) {
         if (typeof ind.value !== 'number' || typeof ind.year !== 'number') continue;
-        const key = `${v.slug}::${ind.name}`;
+        const key = seriesKey(v, ind);
         const list = observed.get(key) ?? [];
         list.push({ year: ind.year, value: ind.value, publishedAt: v.publishedAt! });
         observed.set(key, list);
@@ -121,12 +126,19 @@ export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantPr
     const rows: ProgressRow[] = [];
     const gaps: GapRow[] = [];
     for (const v of current) {
+      const framework = frameworkDimension(v.slug, v.canonicalSlug);
       for (const ind of v.data.indicators) {
-        const ref = thresholdRefFor(v.slug, v.canonicalSlug, ind);
+        const measure = framework?.indicators.find(fi =>
+          mode === 'planning' && ind.key ? fi.slug === ind.key : fi.name === ind.name);
+        const ref = ind.scoring?.threshold_ref ?? measure?.threshold_ref ?? null;
         const threshold = ref ? resolveThreshold(ref, overrides) : undefined;
+        // Overrides inherit the framework unit. An edited unit or an unverified
+        // custom reference cannot safely give a council brief a target or status.
+        const targetMismatch = mode === 'planning' && !!threshold &&
+          (!measure || measure.threshold_ref !== ref || !measure.unit || measure.unit !== ind.unit);
         const progress = indicatorProgress(
-          observed.get(`${v.slug}::${ind.name}`) ?? [],
-          threshold
+          observed.get(seriesKey(v, ind)) ?? [],
+          threshold && !targetMismatch
             ? {
                 target: threshold.target,
                 function: threshold.function,
@@ -144,9 +156,17 @@ export const tenantProgress = cache(async (tenantSlug: string): Promise<TenantPr
           ring: v.ring,
           displayOrder: v.displayOrder,
           indicator: ind.name,
+          ...(mode === 'planning' && {
+            indicatorKey: ind.key ?? undefined,
+            indicatorCleared: ind.value === null,
+            targetMismatch,
+            supportingSourceUrl: ind.supporting_source_url,
+            sourceMismatch: !!progress.current &&
+              (progress.current.year !== ind.year || progress.current.value !== ind.value),
+          }),
           unit: ind.unit,
           thresholdRef: ref,
-          rationale: threshold?.rationale ?? null,
+          rationale: targetMismatch ? null : threshold?.rationale ?? null,
           source: ind.source || null,
           sourceUrl: ind.source_url || null,
           geographicScale: ind.geographic_scale ?? null,

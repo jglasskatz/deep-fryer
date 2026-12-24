@@ -1,0 +1,127 @@
+{
+  "packetId": "c038148add1ebda7fc334903fc227dd8c7a1975bfecf74a73ae97854470cbbda",
+  "rows": [
+    {
+      "id": "q01",
+      "status": "reported",
+      "value": 20.2,
+      "unit": "%",
+      "citations": [
+        "p01"
+      ],
+      "answer": "The 2024 report put the food insecurity rate for all Bronx residents at 20.2% in 2022."
+    },
+    {
+      "id": "q02",
+      "status": "reported",
+      "value": 14.6,
+      "unit": "%",
+      "citations": [
+        "p02"
+      ],
+      "answer": "The 2024 report put the food insecurity rate for all New York City residents at 14.6% in 2022."
+    },
+    {
+      "id": "q03",
+      "status": "gap",
+      "value": null,
+      "unit": null,
+      "citations": [
+        "p01"
+      ],
+      "answer": "The 2024 edition gives a Bronx food insecurity rate for 2022. The rate for 2024 is unavailable in the supplied records."
+    },
+    {
+      "id": "q04",
+      "status": "reported",
+      "value": 6.255051193,
+      "unit": "µg/m³",
+      "citations": [
+        "p04"
+      ],
+      "answer": "The 2024 annual mean PM2.5 concentration in New York City was 6.255051193 µg/m³."
+    },
+    {
+      "id": "q05",
+      "status": "reported",
+      "value": 6.394098127,
+      "unit": "µg/m³",
+      "citations": [
+        "p05"
+      ],
+      "answer": "The 2024 annual mean PM2.5 concentration in the Bronx was 6.394098127 µg/m³."
+    },
+    {
+      "id": "q06",
+      "status": "reported",
+      "value": 26,
+      "unit": "%",
+      "citations": [
+        "p07"
+      ],
+      "answer": "Monthly water savings in the Santa Cruz water service area averaged 26% from June through November 2014 compared with the same months in 2013."
+    },
+    {
+      "id": "q07",
+      "status": "reported",
+      "value": 47,
+      "unit": "gal/person/day",
+      "citations": [
+        "p07"
+      ],
+      "answer": "Residential water use in the Santa Cruz water service area averaged 47 gallons per person per day from June through November 2014."
+    },
+    {
+      "id": "q08",
+      "status": "reported",
+      "value": 103,
+      "unit": "permits",
+      "citations": [
+        "p09"
+      ],
+      "answer": "Santa Cruz County issued 103 ADU permits in its unincorporated areas in 2024."
+    },
+    {
+      "id": "q09",
+      "status": "reported",
+      "value": 76,
+      "unit": "completions",
+      "citations": [
+        "p10"
+      ],
+      "answer": "In 2024, 76 ADUs were completed in unincorporated Santa Cruz County."
+    },
+    {
+      "id": "q10",
+      "status": "gap",
+      "value": null,
+      "unit": null,
+      "citations": [
+        "p09",
+        "p10"
+      ],
+      "answer": "The 2024 records count ADU permits and completions in unincorporated Santa Cruz County. They provide no measure of renter cost burden or estimate of how permitting affected it."
+    },
+    {
+      "id": "q11",
+      "status": "gap",
+      "value": null,
+      "unit": null,
+      "citations": [
+        "p11",
+        "p12"
+      ],
+      "answer": "Fraser et al. estimated that average daily PM2.5 peaks in the Manhattan CRZ were 3.05 µg/m³ (22%) below a modeled no-toll scenario from January through June 2025. Cornell summarizes the same study. The records lack an independent evaluation of neighborhood pollution."
+    },
+    {
+      "id": "q12",
+      "status": "noDemonstratedChange",
+      "value": null,
+      "unit": null,
+      "citations": [
+        "p13"
+      ],
+      "answer": "No. In a controlled comparison of 2025 with 2024, NYC Health found no significant change in neighborhood pollution, including PM2.5, attributable to congestion pricing in the Manhattan CRZ."
+    }
+  ]
+}
